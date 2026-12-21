@@ -1,26 +1,141 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  --nusa-bg: #0b0d09;
+  --nusa-surface: #121510;
+  --nusa-surface-alt: #161a13;
+  --nusa-recessed: #080a07;
+  --nusa-border: rgba(255, 255, 255, 0.08);
+  --nusa-border-strong: rgba(255, 255, 255, 0.14);
+  --nusa-lime: #c5f154;
+  --nusa-mint: #6ee7b7;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background-color: var(--nusa-bg);
+  color: #f4f7ef;
+}
+
+/* Subtle architectural grid matching Mowel AI UI screens */
+.nusa-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Footer giant outline brand wordmark */
+.nusa-footer-watermark {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.06);
+  user-select: none;
+}
+
+/* Custom range slider for Model & Harga calculator and Playground Temperature */
+input[type="range"].nusa-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+  touch-action: pan-y;
+}
+
+input[type="range"].nusa-slider.nusa-slider-transparent {
+  background: transparent;
+}
+
+input[type="range"].nusa-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #c5f154;
+  cursor: grab;
+  border: 2px solid #0b0d09;
+  box-shadow:
+    0 0 0 2px rgba(197, 241, 84, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms ease;
+}
+
+input[type="range"].nusa-slider:hover::-webkit-slider-thumb,
+input[type="range"].nusa-slider:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.14);
+  box-shadow:
+    0 0 0 4px rgba(197, 241, 84, 0.28),
+    0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+input[type="range"].nusa-slider:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 6px rgba(197, 241, 84, 0.32),
+    0 3px 10px rgba(0, 0, 0, 0.6);
+}
+
+input[type="range"].nusa-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #c5f154;
+  cursor: grab;
+  border: 2px solid #0b0d09;
+  box-shadow:
+    0 0 0 2px rgba(197, 241, 84, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms ease;
+}
+
+input[type="range"].nusa-slider:hover::-moz-range-thumb,
+input[type="range"].nusa-slider:focus-visible::-moz-range-thumb {
+  transform: scale(1.14);
+  box-shadow:
+    0 0 0 4px rgba(197, 241, 84, 0.28),
+    0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+input[type="range"].nusa-slider:active::-moz-range-thumb {
+  cursor: grabbing;
+  transform: scale(1.18);
+}
+
+@keyframes nusa-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.nusa-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: nusa-marquee 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nusa-marquee-track {
+    animation: none;
+  }
 }

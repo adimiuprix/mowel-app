@@ -1,33 +1,30 @@
-/**
- * Prisma Client Singleton untuk Next.js (Prisma 7.10)
- * Best Practice: Mencegah multiple instance di development hot-reload
- */
+import { PrismaPg } from "@prisma/adapter-pg";
+import pg from "pg";
+import { PrismaClient } from "@/generated/prisma/client";
 
-import { PrismaClient } from '@prisma/client'
-import { PrismaPg } from '@prisma/adapter-pg'
-import { Pool } from 'pg'
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+  pgPool: pg.Pool | undefined;
+};
 
-const prismaClientSingleton = () => {
-  const connectionString = process.env.DATABASE_URL || 'postgresql://root:root@localhost:5432/mowel_db?schema=public'
-  const pool = new Pool({ connectionString })
-  const adapter = new PrismaPg(pool)
-  
-  return new PrismaClient({
+const pool =
+  globalForPrisma.pgPool ??
+  new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+  });
+
+const adapter = new PrismaPg(pool);
+
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({
     adapter,
-    log: process.env.NODE_ENV === 'development' 
-      ? ['query', 'error', 'warn'] 
-      : ['error'],
-  })
+    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+  });
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.pgPool = pool;
+  globalForPrisma.prisma = prisma;
 }
 
-declare const globalThis: {
-  prismaGlobal: ReturnType<typeof prismaClientSingleton>
-} & typeof global
-
-const prisma = globalThis.prismaGlobal ?? prismaClientSingleton()
-
-export default prisma
-
-if (process.env.NODE_ENV !== 'production') {
-  globalThis.prismaGlobal = prisma
-}
+export default prisma;
