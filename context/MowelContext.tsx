@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Currency } from "@/lib/mowel-data";
+import { authClient } from "@/lib/auth-client";
 
 export type PaymentMethodType = "QRIS" | "USDT";
 
@@ -255,13 +256,26 @@ interface MowelContextValue {
 const MowelContext = createContext<MowelContextValue | null>(null);
 
 export function MowelProvider({ children }: { children: ReactNode }) {
+  const { data: session } = authClient.useSession();
   const [currency, setCurrency] = useState<Currency>("IDR");
   const [balanceIdr, setBalanceIdr] = useState<number>(0);
   const [deposits, setDeposits] = useState<DepositRecord[]>(INITIAL_DEPOSITS);
-  const [user, setUser] = useState<UserSession | null>({
-    name: "Dagor Pratama",
-    email: "dagor@gmail.com",
-  });
+  const [userOverride, setUserOverride] = useState<UserSession | null | undefined>(
+    undefined
+  );
+
+  const user = useMemo<UserSession | null>(() => {
+    if (userOverride !== undefined) {
+      return userOverride;
+    }
+    if (session?.user) {
+      return {
+        name: session.user.name || session.user.email,
+        email: session.user.email,
+      };
+    }
+    return null;
+  }, [session, userOverride]);
   const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>(INITIAL_API_KEYS);
   const [activityLogs, setActivityLogs] = useState<ActivityLogItem[]>(
     INITIAL_ACTIVITY_LOGS
@@ -343,17 +357,24 @@ export function MowelProvider({ children }: { children: ReactNode }) {
     [deposits]
   );
 
-  const loginUser = (session: UserSession) => {
-    setUser(session);
-  };
+  const loginUser = useCallback((nextSession: UserSession) => {
+    setUserOverride(nextSession);
+  }, []);
 
-  const logoutUser = () => {
-    setUser(null);
-  };
+  const logoutUser = useCallback(() => {
+    setUserOverride(null);
+    void authClient.signOut();
+  }, []);
 
-  const updateProfileName = (name: string) => {
-    setUser((prev) => (prev ? { ...prev, name } : { name, email: "user@mowel.ai" }));
-  };
+  const updateProfileName = useCallback(
+    (name: string) => {
+      setUserOverride((prev) => {
+        const base = prev ?? (session?.user ? { name: session.user.name || session.user.email, email: session.user.email } : null);
+        return base ? { ...base, name } : { name, email: "" };
+      });
+    },
+    [session]
+  );
 
   const createApiKey = (input: { name: string; limitIdr: number | null }) => {
     const randHex = Array.from({ length: 24 }, () =>
@@ -442,6 +463,9 @@ export function MowelProvider({ children }: { children: ReactNode }) {
       deposits,
       addDeposit,
       user,
+      loginUser,
+      logoutUser,
+      updateProfileName,
       apiKeys,
       activityLogs,
       routing,
