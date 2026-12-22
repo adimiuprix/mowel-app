@@ -16,8 +16,9 @@ import {
   faUser,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import MowelLogo from "@/components/MowelLogo";
+import MowelLogo from "./MowelLogo";
 import { useMowel } from "@/context/MowelContext";
+import { authClient } from "@/lib/auth-client";
 import { PRODUCT_LIST, type ProductDefinition } from "@/lib/mowel-data";
 
 function ProductIcon({
@@ -46,10 +47,12 @@ function ProductIcon({
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { currency, setCurrency, user } = useMowel();
+  const { currency, setCurrency } = useMowel();
+  const { data: session } = authClient.useSession();
   const [productsOpen, setProductsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const user = session?.user;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -173,7 +176,7 @@ export default function Navbar() {
 
         {/* Right Controls */}
         <div className="hidden md:flex items-center gap-4 shrink-0">
-          {/* Currency Pill Switcher */}
+          {/* Currency Switcher - IDR/USD */}
           <div
             role="group"
             aria-label="Pilih mata uang"
@@ -203,8 +206,10 @@ export default function Navbar() {
             </button>
           </div>
 
+          {/* Auth State - Conditional rendering based on user login */}
           {user ? (
             <>
+              {/* User logged in - show profile and dashboard */}
               <Link
                 href="/user"
                 className="inline-flex items-center gap-2 text-[13px] font-medium text-[#D8DFD0] hover:text-white whitespace-nowrap"
@@ -224,6 +229,7 @@ export default function Navbar() {
             </>
           ) : (
             <>
+              {/* User not logged in - show signin and signup */}
               <Link
                 href="/signin"
                 className="text-[13px] font-medium text-[#D8DFD0] hover:text-white transition-colors whitespace-nowrap shrink-0"
