@@ -125,7 +125,7 @@ export default function HomeLanding() {
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
-                  href="/daftar"
+                  href="/signup"
                   className="inline-flex items-center gap-2 px-5 py-2.5 text-[13px] font-semibold rounded-full bg-[#C5F154] text-[#0B0D09] hover:bg-[#d3f774] transition-colors whitespace-nowrap"
                 >
                   <span>Buat akun</span>
@@ -350,7 +350,7 @@ export default function HomeLanding() {
                 </div>
               </div>
               <Link
-                href="/daftar"
+                href="/signup"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6EE7B7] hover:underline"
               >
                 <span>Lihat program referral</span>
@@ -877,7 +877,7 @@ export default function HomeLanding() {
             </p>
             <div className="pt-2">
               <Link
-                href="/daftar"
+                href="/signup"
                 className="inline-flex items-center gap-2 px-6 py-3 text-[13px] font-semibold rounded-full bg-[#C5F154] text-[#0B0D09] hover:bg-[#d3f774] transition-colors"
               >
                 <span>Buat akun gratis</span>

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowRight,
@@ -11,18 +12,22 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import Navbar from "@/components/Navbar";
 import { MinimalFooter } from "@/components/Footer";
-import { useNusa } from "@/context/MowelContext";
+import { authClient } from "@/lib/auth-client";
 
 export default function MasukPage() {
-  const { user, loginUser, logoutUser } = useNusa();
+  const router = useRouter();
+  const { data: session } = authClient.useSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
+
     if (!email.trim() || !email.includes("@")) {
       setErrorMsg("Masukkan alamat email yang valid.");
       return;
@@ -31,9 +36,33 @@ export default function MasukPage() {
       setErrorMsg("Password minimal 6 karakter.");
       return;
     }
-    setErrorMsg(null);
-    const derivedName = email.split("@")[0] || "Pengguna";
-    loginUser({ name: derivedName, email: email.trim() });
+
+    setLoading(true);
+
+    try {
+      const result = await authClient.signIn.email({
+        email: email.trim(),
+        password: password,
+      });
+
+      if (result.error) {
+        setErrorMsg(result.error.message || "Email atau password salah.");
+        setLoading(false);
+        return;
+      }
+
+      // Login berhasil
+      router.push("/user");
+    } catch (error) {
+      console.error("Login error:", error);
+      setErrorMsg("Terjadi kesalahan. Silakan coba lagi.");
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await authClient.signOut();
+    router.refresh();
   };
 
   return (
@@ -51,7 +80,7 @@ export default function MasukPage() {
               <p className="mt-2 text-xs text-[#8E9585]">
                 Belum punya akun?{" "}
                 <Link
-                  href="/daftar"
+                  href="/signup"
                   className="font-semibold text-[#C5F154] underline underline-offset-4"
                 >
                   Daftar gratis
@@ -59,7 +88,7 @@ export default function MasukPage() {
               </p>
             </div>
 
-            {user ? (
+            {session?.user ? (
               <div className="rounded-2xl border border-[#C5F154]/30 bg-[#121510] p-6 space-y-5">
                 <span className="w-9 h-9 rounded-full bg-[#242D14] flex items-center justify-center text-[#C5F154]">
                   <FontAwesomeIcon icon={faCheck} className="w-4 h-4" />
@@ -69,7 +98,7 @@ export default function MasukPage() {
                     Berhasil masuk.
                   </h2>
                   <p className="mt-1 text-xs text-[#9FA696]">
-                    Halo lagi, {user.email}. Lanjutkan ke mana?
+                    Halo lagi, {session.user.email}. Lanjutkan ke mana?
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -94,7 +123,7 @@ export default function MasukPage() {
                   </Link>
                   <button
                     type="button"
-                    onClick={logoutUser}
+                    onClick={handleLogout}
                     className="px-4 py-2 rounded-full border border-white/15 bg-[#0B0D09] text-xs font-medium text-[#D8DFD0] hover:text-white cursor-pointer"
                   >
                     Keluar
@@ -152,10 +181,11 @@ export default function MasukPage() {
 
                 <button
                   type="submit"
-                  className="w-full h-11 rounded-full bg-[#C5F154] text-[#0B0D09] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#d3f774] transition-colors cursor-pointer"
+                  disabled={loading}
+                  className="w-full h-11 rounded-full bg-[#C5F154] text-[#0B0D09] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#d3f774] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span>Masuk</span>
-                  <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
+                  <span>{loading ? "Masuk..." : "Masuk"}</span>
+                  {!loading && <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />}
                 </button>
               </form>
             )}

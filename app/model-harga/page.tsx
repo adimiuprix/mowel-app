@@ -400,7 +400,7 @@ export default function ModelHargaPage() {
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link
-                href="/daftar"
+                href="/signup"
                 className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold rounded-full bg-[#C5F154] text-[#0B0D09] hover:bg-[#d3f774] transition-colors"
               >
                 <span>Buat akun gratis</span>

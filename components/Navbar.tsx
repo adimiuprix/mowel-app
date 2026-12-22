@@ -225,13 +225,13 @@ export default function Navbar() {
           ) : (
             <>
               <Link
-                href="/masuk"
+                href="/signin"
                 className="text-[13px] font-medium text-[#D8DFD0] hover:text-white transition-colors whitespace-nowrap shrink-0"
               >
                 Masuk
               </Link>
               <Link
-                href="/daftar"
+                href="/signup"
                 className="inline-flex items-center justify-center px-4 py-2 text-[13px] font-semibold rounded-full bg-[#C5F154] text-[#0B0D09] hover:bg-[#d3f774] transition-colors whitespace-nowrap shrink-0"
               >
                 Daftar gratis
@@ -328,14 +328,14 @@ export default function Navbar() {
 
           <div className="grid grid-cols-2 gap-3 pt-2">
             <Link
-              href="/masuk"
+              href="/signin"
               onClick={() => setMobileOpen(false)}
               className="py-2.5 text-center text-sm font-medium rounded-full border border-white/15 text-white"
             >
               Masuk
             </Link>
             <Link
-              href={user ? "/user" : "/daftar"}
+              href={user ? "/user" : "/signup"}
               onClick={() => setMobileOpen(false)}
               className="py-2.5 text-center text-sm font-semibold rounded-full bg-[#C5F154] text-[#0B0D09]"
             >

@@ -29,6 +29,7 @@
     "@prisma/client": "7.10.1",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/pg": "^8.23.1",
+    "better-auth": "^1.7.31",
     "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",

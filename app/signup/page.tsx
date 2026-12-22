@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowRight,
@@ -14,10 +15,10 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import Navbar from "@/components/Navbar";
 import { MinimalFooter } from "@/components/Footer";
-import { useNusa } from "@/context/MowelContext";
+import { authClient } from "@/lib/auth-client";
 
 export default function DaftarPage() {
-  const { loginUser } = useNusa();
+  const router = useRouter();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,6 +27,7 @@ export default function DaftarPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // 4-segment password strength meter matching Daftar_7addda73.png
@@ -35,8 +37,11 @@ export default function DaftarPage() {
     (/[A-Z0-9]/.test(password) ? 1 : 0) +
     (/[^A-Za-z0-9]/.test(password) || password.length >= 12 ? 1 : 0);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
+    
+    // Validasi
     if (!name.trim()) {
       setErrorMsg("Masukkan nama lengkap kamu.");
       return;
@@ -55,9 +60,35 @@ export default function DaftarPage() {
       );
       return;
     }
-    setErrorMsg(null);
-    loginUser({ name: name.trim(), email: email.trim() });
-    setSubmitted(true);
+
+    setLoading(true);
+
+    try {
+      // Sign up dengan Better Auth
+      const result = await authClient.signUp.email({
+        email: email.trim(),
+        password: password,
+        name: name.trim(),
+      });
+
+      if (result.error) {
+        setErrorMsg(result.error.message || "Terjadi kesalahan saat mendaftar.");
+        setLoading(false);
+        return;
+      }
+
+      // Sign up berhasil
+      setSubmitted(true);
+      
+      // Redirect ke dashboard setelah 2 detik
+      setTimeout(() => {
+        router.push("/user");
+      }, 2000);
+    } catch (error) {
+      console.error("Signup error:", error);
+      setErrorMsg("Terjadi kesalahan. Silakan coba lagi.");
+      setLoading(false);
+    }
   };
 
   return (
@@ -75,7 +106,7 @@ export default function DaftarPage() {
               <p className="mt-2 text-xs text-[#8E9585]">
                 Sudah punya akun?{" "}
                 <Link
-                  href="/masuk"
+                  href="/signin"
                   className="font-semibold text-[#C5F154] underline underline-offset-4"
                 >
                   Masuk
@@ -230,10 +261,11 @@ export default function DaftarPage() {
 
                 <button
                   type="submit"
-                  className="w-full h-11 rounded-full bg-[#C5F154] text-[#0B0D09] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#d3f774] transition-colors cursor-pointer"
+                  disabled={loading}
+                  className="w-full h-11 rounded-full bg-[#C5F154] text-[#0B0D09] text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#d3f774] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span>Buat akun gratis</span>
-                  <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
+                  <span>{loading ? "Mendaftar..." : "Buat akun gratis"}</span>
+                  {!loading && <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />}
                 </button>
               </form>
             )}

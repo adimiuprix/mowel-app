@@ -151,7 +151,7 @@ export default function UserShell({
               <span>Beranda</span>
             </Link>
             <Link
-              href="/masuk"
+              href="/signin"
               onClick={() => logoutUser()}
               className="inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-white/10 bg-[#121510] text-[#C6CEC0] hover:text-white transition-colors"
             >

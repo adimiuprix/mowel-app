@@ -83,7 +83,7 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link
-                    href="/masuk"
+                    href="/signin"
                     className="hover:text-[#C5F154] transition-colors"
                   >
                     Masuk
@@ -91,7 +91,7 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link
-                    href="/daftar"
+                    href="/signup"
                     className="hover:text-[#C5F154] transition-colors"
                   >
                     Daftar
