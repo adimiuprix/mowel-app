@@ -17,7 +17,7 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FaqAccordion from "@/components/FaqAccordion";
-import { useNusa } from "@/context/MowelContext";
+import { useMowel } from "@/context/MowelContext";
 import {
   AI_MODELS,
   CODE_PLAYGROUND_SNIPPETS,
@@ -38,7 +38,7 @@ const PROVIDERS_TICKER = [
 ];
 
 export default function HomeLanding() {
-  const { currency, balanceIdr } = useNusa();
+  const { currency, balanceIdr } = useMowel();
 
   const [codeLang, setCodeLang] = useState<CodeLang>("cURL");
   const [selectedCodingTier, setSelectedCodingTier] = useState<
@@ -88,7 +88,7 @@ export default function HomeLanding() {
 
       <main className="flex-1">
         {/* Hero Split */}
-        <section className="relative overflow-hidden border-b border-white/[0.06] nusa-grid-bg">
+        <section className="relative overflow-hidden border-b border-white/[0.06] mowel-grid-bg">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/4 w-[680px] h-[520px] rounded-full blur-[140px] opacity-35"
@@ -252,7 +252,7 @@ export default function HomeLanding() {
 
         {/* Provider Ticker Strip */}
         <section className="border-b border-white/[0.06] bg-[#0B0D09] py-4 overflow-hidden">
-          <div className="nusa-marquee-track">
+          <div className="mowel-marquee-track">
             {[...PROVIDERS_TICKER, ...PROVIDERS_TICKER, ...PROVIDERS_TICKER].map(
               (provider, i) => (
                 <div

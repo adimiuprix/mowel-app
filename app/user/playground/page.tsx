@@ -25,7 +25,7 @@ import {
   faUser,
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
-import { useNusa } from "@/context/MowelContext";
+import { useMowel } from "@/context/MowelContext";
 import { AI_MODELS, formatCurrency } from "@/lib/mowel-data";
 
 interface PlaygroundModelOption {
@@ -152,7 +152,7 @@ function parseCodeBlocks(
 }
 
 export default function UserPlaygroundPage() {
-  const { currency, apiKeys, addActivityLog } = useNusa();
+  const { currency, apiKeys, addActivityLog } = useMowel();
 
   const [selectedModelId, setSelectedModelId] =
     useState<string>("gemini-4-hydrogen");
@@ -582,7 +582,7 @@ export default function UserPlaygroundPage() {
                   value={temperature}
                   onChange={(e) => setTemperature(parseFloat(e.target.value))}
                   aria-label="Model Temperature"
-                  className="relative z-10 w-full nusa-slider nusa-slider-transparent"
+                  className="relative z-10 w-full mowel-slider mowel-slider-transparent"
                 />
               </div>
 

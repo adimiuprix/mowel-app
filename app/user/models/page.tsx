@@ -11,7 +11,7 @@ import {
   faTerminal,
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
-import { useNusa } from "@/context/MowelContext";
+import { useMowel } from "@/context/MowelContext";
 import {
   AI_MODELS,
   formatCurrency,
@@ -90,7 +90,7 @@ const AVAILABLE_MODELS: SystemModelEntry[] = AI_MODELS.map((m) => ({
 }));
 
 export default function UserModelsPage() {
-  const { currency } = useNusa();
+  const { currency } = useMowel();
   const [activeTab, setActiveTab] = useState<ModelStatusTab>("available");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedModelId, setCopiedModelId] = useState<string | null>(null);

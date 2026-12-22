@@ -15,14 +15,14 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FaqAccordion from "@/components/FaqAccordion";
-import { useNusa } from "@/context/MowelContext";
+import { useMowel } from "@/context/MowelContext";
 import { DEPOSIT_FAQS, formatCurrency } from "@/lib/mowel-data";
 
 const PRESET_AMOUNTS = [50000, 100000, 250000, 500000];
 const MIN_DEPOSIT_IDR = 20000;
 
 export default function DepositPage() {
-  const { currency, balanceIdr, deposits, addDeposit } = useNusa();
+  const { currency, balanceIdr, deposits, addDeposit } = useMowel();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [amountIdr, setAmountIdr] = useState<number>(100000);
@@ -61,7 +61,7 @@ export default function DepositPage() {
 
       <main className="flex-1">
         {/* Hero & Checkout Section */}
-        <section className="relative overflow-hidden border-b border-white/[0.06] nusa-grid-bg">
+        <section className="relative overflow-hidden border-b border-white/[0.06] mowel-grid-bg">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 left-1/3 w-[560px] h-[440px] rounded-full blur-[140px] opacity-30"

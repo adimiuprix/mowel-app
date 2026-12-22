@@ -1,5 +1,5 @@
 import Link from "next/link";
-import NusaLogo from "@/components/NusaLogo";
+import MowelLogo from "@/components/MowelLogo";
 import { PRODUCT_LIST } from "@/lib/mowel-data";
 
 export function MinimalFooter() {
@@ -33,7 +33,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
           {/* Brand Column */}
           <div className="md:col-span-4 space-y-4">
-            <NusaLogo />
+            <MowelLogo />
             <p className="text-xs leading-relaxed text-[#8E9585] max-w-[260px]">
               Pakai model AI di aplikasi dan coding agent kamu. Pilih Coding
               Plan atau bayar per token, pakai Rupiah.
@@ -164,7 +164,7 @@ export default function Footer() {
         aria-hidden="true"
         className="max-w-6xl mx-auto px-6 -mb-5 sm:-mb-8 overflow-hidden pointer-events-none"
       >
-        <p className="nusa-footer-watermark text-[clamp(3.25rem,11.5vw,9.5rem)] font-extrabold tracking-tight leading-[0.84] whitespace-nowrap uppercase">
+        <p className="mowel-footer-watermark text-[clamp(3.25rem,11.5vw,9.5rem)] font-extrabold tracking-tight leading-[0.84] whitespace-nowrap uppercase">
           MOWEL AI
         </p>
       </div>

@@ -17,7 +17,7 @@ import {
   faUsers,
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
-import { useNusa } from "@/context/MowelContext";
+import { useMowel } from "@/context/MowelContext";
 import { formatCurrency } from "@/lib/mowel-data";
 
 const BANSOS_POOL_MODELS = [
@@ -64,7 +64,7 @@ const SIMULATED_HOURLY_SLOTS = [
 ];
 
 export default function UserDashboardPage() {
-  const { currency, balanceIdr, deposits, apiKeys } = useNusa();
+  const { currency, balanceIdr, deposits, apiKeys } = useMowel();
 
   const [chartMode, setChartMode] = useState<"live" | "preview">("live");
   const [hoveredHour, setHoveredHour] = useState<number | null>(null);

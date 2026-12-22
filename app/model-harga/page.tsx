@@ -11,11 +11,11 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { useNusa } from "@/context/MowelContext";
+import { useMowel } from "@/context/MowelContext";
 import { AI_MODELS, formatCurrency, IDR_PER_USD } from "@/lib/mowel-data";
 
 export default function ModelHargaPage() {
-  const { currency, setCurrency } = useNusa();
+  const { currency, setCurrency } = useMowel();
 
   const [inputRateIdr, setInputRateIdr] = useState<number>(48000);
   const [outputRateIdr, setOutputRateIdr] = useState<number>(240000);
@@ -41,7 +41,7 @@ export default function ModelHargaPage() {
 
       <main className="flex-1">
         {/* Hero Split */}
-        <section className="relative overflow-hidden border-b border-white/[0.06] nusa-grid-bg">
+        <section className="relative overflow-hidden border-b border-white/[0.06] mowel-grid-bg">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 right-10 w-[560px] h-[440px] rounded-full blur-[140px] opacity-30"
@@ -320,7 +320,7 @@ export default function ModelHargaPage() {
                   step={0.1}
                   value={inputMillions}
                   onChange={(e) => setInputMillions(Number(e.target.value))}
-                  className="w-full nusa-slider"
+                  className="w-full mowel-slider"
                 />
               </div>
 
@@ -338,7 +338,7 @@ export default function ModelHargaPage() {
                   step={0.1}
                   value={outputMillions}
                   onChange={(e) => setOutputMillions(Number(e.target.value))}
-                  className="w-full nusa-slider"
+                  className="w-full mowel-slider"
                 />
               </div>
             </div>

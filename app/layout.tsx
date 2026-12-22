@@ -3,7 +3,7 @@ import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import "./globals.css";
-import { NusaProvider } from "@/context/MowelContext";
+import { MowelProvider } from "@/context/MowelContext";
 
 config.autoAddCss = false;
 
@@ -48,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
     >
       <body className="min-h-full flex flex-col bg-[#0B0D09] text-[#F4F7EF] selection:bg-[#C5F154] selection:text-[#0B0D09]">
-        <NusaProvider>{children}</NusaProvider>
+        <MowelProvider>{children}</MowelProvider>
       </body>
     </html>
   );

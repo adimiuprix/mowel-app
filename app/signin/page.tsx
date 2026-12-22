@@ -69,7 +69,7 @@ export default function MasukPage() {
     <div className="min-h-screen flex flex-col bg-[#0B0D09] text-[#F4F7EF]">
       <Navbar />
 
-      <main className="flex-1 nusa-grid-bg flex items-center">
+      <main className="flex-1 mowel-grid-bg flex items-center">
         <div className="max-w-6xl w-full mx-auto px-6 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left Auth Column */}
           <div className="lg:col-span-6 max-w-md w-full space-y-6">

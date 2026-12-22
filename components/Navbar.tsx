@@ -16,8 +16,8 @@ import {
   faUser,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import NusaLogo from "@/components/NusaLogo";
-import { useNusa } from "@/context/MowelContext";
+import MowelLogo from "@/components/MowelLogo";
+import { useMowel } from "@/context/MowelContext";
 import { PRODUCT_LIST, type ProductDefinition } from "@/lib/mowel-data";
 
 function ProductIcon({
@@ -46,7 +46,7 @@ function ProductIcon({
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { currency, setCurrency, user } = useNusa();
+  const { currency, setCurrency, user } = useMowel();
   const [productsOpen, setProductsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -69,7 +69,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#0B0D09]/85 backdrop-blur-md">
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
-        <NusaLogo />
+        <MowelLogo />
 
         {/* Desktop Nav */}
         <nav

@@ -15,7 +15,7 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
-import { useNusa, type ApiKeyItem } from "@/context/MowelContext";
+import { useMowel, type ApiKeyItem } from "@/context/MowelContext";
 import { formatCurrency } from "@/lib/mowel-data";
 
 export default function UserApiKeysPage() {
@@ -26,7 +26,7 @@ export default function UserApiKeysPage() {
     toggleApiKey,
     updateApiKeyLimit,
     deleteApiKey,
-  } = useNusa();
+  } = useMowel();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "paused">(

@@ -18,7 +18,7 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FaqAccordion from "@/components/FaqAccordion";
-import { useNusa } from "@/context/MowelContext";
+import { useMowel } from "@/context/MowelContext";
 import {
   formatCurrency,
   type ProductDefinition,
@@ -58,7 +58,7 @@ export default function ProductPageTemplate({
 }: {
   product: ProductDefinition;
 }) {
-  const { currency } = useNusa();
+  const { currency } = useMowel();
   const [selectedTierId, setSelectedTierId] = useState<string>(
     product.defaultTierId
   );
@@ -86,7 +86,7 @@ export default function ProductPageTemplate({
 
       <main className="flex-1">
         {/* Hero Section with Grid & Radial Product Glow */}
-        <section className="relative overflow-hidden border-b border-white/[0.06] nusa-grid-bg">
+        <section className="relative overflow-hidden border-b border-white/[0.06] mowel-grid-bg">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 right-0 w-[620px] h-[520px] rounded-full blur-[130px] opacity-40"

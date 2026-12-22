@@ -11,7 +11,7 @@ import {
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
-import { useNusa, type RoutingStrategy } from "@/context/MowelContext";
+import { useMowel, type RoutingStrategy } from "@/context/MowelContext";
 import { AI_MODELS } from "@/lib/mowel-data";
 
 const STRATEGIES: {
@@ -42,7 +42,7 @@ const STRATEGIES: {
 ];
 
 export default function UserRoutingPage() {
-  const { routing, setRouting } = useNusa();
+  const { routing, setRouting } = useMowel();
   const [savedNotice, setSavedNotice] = useState(false);
   const [modelToAdd, setModelToAdd] = useState(AI_MODELS[0].id);
 

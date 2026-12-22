@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function NusaLogo({ className = "" }: { className?: string }) {
+export default function MowelLogo({ className = "" }: { className?: string }) {
   return (
     <Link
       href="/"

@@ -8,11 +8,11 @@ import {
   faUsers,
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
-import { useNusa } from "@/context/MowelContext";
+import { useMowel } from "@/context/MowelContext";
 import { formatCurrency } from "@/lib/mowel-data";
 
 export default function UserSettingsPage() {
-  const { user, updateProfileName, currency, setCurrency } = useNusa();
+  const { user, updateProfileName, currency, setCurrency } = useMowel();
 
   const [displayName, setDisplayName] = useState(user?.name ?? "Dagor Pratama");
   const [lowBalanceAlert, setLowBalanceAlert] = useState(true);

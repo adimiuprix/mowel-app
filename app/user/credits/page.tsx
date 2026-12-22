@@ -18,7 +18,7 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
-import { useNusa, type PaymentMethodType } from "@/context/MowelContext";
+import { useMowel, type PaymentMethodType } from "@/context/MowelContext";
 import { IDR_PER_USD, formatCurrency } from "@/lib/mowel-data";
 
 interface QuotaOption {
@@ -143,7 +143,7 @@ function formatCountdown(totalSeconds: number): string {
 
 export default function UserCreditsPage() {
   const { currency, balanceIdr, lockedBalanceIdr, deposits, addDeposit } =
-    useNusa();
+    useMowel();
 
   const [paymentTab, setPaymentTab] = useState<PaymentMethodType>("QRIS");
   const [selectedQuotaId, setSelectedQuotaId] = useState<string>("quota-100k");

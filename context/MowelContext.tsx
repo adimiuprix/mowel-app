@@ -254,7 +254,7 @@ interface MowelContextValue {
 
 const MowelContext = createContext<MowelContextValue | null>(null);
 
-export function NusaProvider({ children }: { children: ReactNode }) {
+export function MowelProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrency] = useState<Currency>("IDR");
   const [balanceIdr, setBalanceIdr] = useState<number>(0);
   const [deposits, setDeposits] = useState<DepositRecord[]>(INITIAL_DEPOSITS);
@@ -452,10 +452,10 @@ export function NusaProvider({ children }: { children: ReactNode }) {
   return <MowelContext.Provider value={value}>{children}</MowelContext.Provider>;
 }
 
-export function useNusa() {
+export function useMowel() {
   const ctx = useContext(MowelContext);
   if (!ctx) {
-    throw new Error("useNusa must be used inside NusaProvider");
+    throw new Error("useMowel must be used inside MowelProvider");
   }
   return ctx;
 }

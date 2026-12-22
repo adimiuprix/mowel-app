@@ -10,11 +10,11 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
-import { useNusa, type ActivityLogItem } from "@/context/MowelContext";
+import { useMowel, type ActivityLogItem } from "@/context/MowelContext";
 import { formatCurrency } from "@/lib/mowel-data";
 
 export default function UserActivityPage() {
-  const { currency, activityLogs } = useNusa();
+  const { currency, activityLogs } = useMowel();
 
   const [query, setQuery] = useState("");
   const [modelFilter, setModelFilter] = useState("Semua");

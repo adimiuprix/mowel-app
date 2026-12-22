@@ -37,7 +37,7 @@ export default function DokumentasiPage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="relative overflow-hidden border-b border-white/[0.06] nusa-grid-bg">
+        <section className="relative overflow-hidden border-b border-white/[0.06] mowel-grid-bg">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 right-0 w-[560px] h-[420px] rounded-full blur-[140px] opacity-30"

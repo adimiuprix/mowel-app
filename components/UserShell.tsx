@@ -21,8 +21,8 @@ import {
   faWallet,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import NusaLogo from "@/components/NusaLogo";
-import { useNusa } from "@/context/MowelContext";
+import MowelLogo from "@/components/MowelLogo";
+import { useMowel } from "@/context/MowelContext";
 import { formatCurrency } from "@/lib/mowel-data";
 
 const USER_NAV_ITEMS = [
@@ -49,7 +49,7 @@ export default function UserShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const { currency, setCurrency, balanceIdr, user, logoutUser } = useNusa();
+  const { currency, setCurrency, balanceIdr, user, logoutUser } = useMowel();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const initials = (user?.name ?? "Mowel User")
@@ -96,7 +96,7 @@ export default function UserShell({
       <aside className="hidden lg:flex w-[260px] shrink-0 flex-col justify-between border-r border-white/[0.07] bg-[#090B08] sticky top-0 h-screen">
         <div className="p-5 space-y-7">
           <div className="px-1">
-            <NusaLogo />
+            <MowelLogo />
           </div>
 
           {/* Quick Balance Card */}
@@ -175,7 +175,7 @@ export default function UserShell({
           <aside className="relative w-[270px] max-w-[85vw] h-full bg-[#090B08] border-r border-white/10 p-5 flex flex-col justify-between z-10">
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <NusaLogo />
+                <MowelLogo />
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(false)}
