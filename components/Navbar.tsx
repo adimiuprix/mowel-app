@@ -18,7 +18,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import MowelLogo from "./MowelLogo";
 import { useMowel } from "@/context/MowelContext";
-import { authClient } from "@/lib/auth-client";
+import { useAuth } from "@/components/AuthProvider";
 import { PRODUCT_LIST, type ProductDefinition } from "@/lib/mowel-data";
 
 function ProductIcon({
@@ -48,11 +48,10 @@ function ProductIcon({
 export default function Navbar() {
   const pathname = usePathname();
   const { currency, setCurrency } = useMowel();
-  const { data: session } = authClient.useSession();
+  const { user } = useAuth();
   const [productsOpen, setProductsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const user = session?.user;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

@@ -4,6 +4,7 @@ import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import "./globals.css";
 import { MowelProvider } from "@/context/MowelContext";
+import { AuthProvider } from "@/components/AuthProvider";
 
 config.autoAddCss = false;
 
@@ -48,7 +49,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
     >
       <body className="min-h-full flex flex-col bg-[#0B0D09] text-[#F4F7EF] selection:bg-[#C5F154] selection:text-[#0B0D09]">
-        <MowelProvider>{children}</MowelProvider>
+        <MowelProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </MowelProvider>
       </body>
     </html>
   );
