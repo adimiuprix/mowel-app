@@ -116,11 +116,7 @@ export async function getApiKeyByKey(key: string) {
   return await prisma.apiKey.findUnique({
     where: { key },
     include: {
-      user: {
-        include: {
-          balance: true,
-        },
-      },
+      user: true,
     },
   })
 }

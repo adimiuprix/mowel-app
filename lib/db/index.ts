@@ -3,7 +3,6 @@
  * Centralized export for all DB operations
  */
 
-export * from './balance'
 export * from './api-key'
 export * from './transaction'
 export * from './usage-log'

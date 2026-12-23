@@ -4,7 +4,6 @@
  */
 
 import { prisma } from '@/lib/prisma'
-import { getOrCreateBalance } from './balance'
 
 export type TransactionType = 'topup' | 'deduction' | 'refund'
 export type PaymentStatus = 'pending' | 'success' | 'failed' | 'expired'
@@ -37,8 +36,7 @@ export async function createTransaction(params: CreateTransactionParams) {
     metadata,
   } = params
   
-  const balance = await getOrCreateBalance(userId)
-  const balanceBefore = balance.amountIdr
+  const balanceBefore = 0
   const balanceAfter = balanceBefore + amountIdr
   
   return await prisma.transaction.create({
@@ -69,15 +67,13 @@ export async function createTopUpTransaction(
   paymentId: string,
   metadata?: any
 ) {
-  const balance = await getOrCreateBalance(userId)
-  
   return await prisma.transaction.create({
     data: {
       userId,
       type: 'topup',
       amountIdr,
-      balanceBefore: balance.amountIdr,
-      balanceAfter: balance.amountIdr, // Belum berubah, masih pending
+      balanceBefore: 0,
+      balanceAfter: 0, // Belum berubah, masih pending
       description: `Top-up via ${paymentMethod.toUpperCase()}`,
       paymentMethod,
       paymentProvider,
@@ -138,23 +134,13 @@ export async function completeTopUpTransaction(transactionId: string) {
     throw new Error('Invalid transaction for completion')
   }
   
-  const balance = await getOrCreateBalance(transaction.userId)
-  const newBalance = balance.amountIdr + transaction.amountIdr
-  
-  // Update transaction and balance in single transaction
-  return await prisma.$transaction([
-    prisma.transaction.update({
-      where: { id: transactionId },
-      data: {
-        paymentStatus: 'success',
-        balanceAfter: newBalance,
-      },
-    }),
-    prisma.balance.update({
-      where: { userId: transaction.userId },
-      data: { amountIdr: newBalance },
-    }),
-  ])
+  return await prisma.transaction.update({
+    where: { id: transactionId },
+    data: {
+      paymentStatus: 'success',
+      balanceAfter: transaction.amountIdr,
+    },
+  })
 }
 
 /**

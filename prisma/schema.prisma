@@ -21,7 +21,6 @@ model User {
   sessions        Session[]
   accounts        Account[]
   apiKeys         ApiKey[]
-  balance         Balance?
   transactions    Transaction[]
   usageLogs       UsageLog[]
   tokenPackages   UserTokenPackage[]
@@ -113,23 +112,6 @@ model Model {
   @@index([category])
   @@index([isActive, isAvailable])
   @@map("model")
-}
-
-// User Balance - Saldo PAYG user
-model Balance {
-  id        String   @id @default(cuid())
-  userId    String   @unique
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  // Balance in IDR (smallest unit: Rupiah)
-  amountIdr Int      @default(0) // Saldo dalam Rupiah
-  
-  // Metadata
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  
-  @@index([userId])
-  @@map("balance")
 }
 
 // API Keys - User API keys untuk akses API

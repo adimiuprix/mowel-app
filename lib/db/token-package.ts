@@ -94,9 +94,6 @@ export async function confirmTokenPackagePayment(userPackageId: number) {
     },
   })
   
-  // Sync user balance after confirmation
-  await syncUserBalance(userPackage.userId)
-  
   return userPackage
 }
 
@@ -171,9 +168,6 @@ export async function deductTokensFromPackage(userId: string, tokens: number) {
     },
   })
   
-  // Sync Balance after deduction
-  await syncUserBalance(userId)
-  
   return updatedPackage
 }
 
@@ -221,9 +215,6 @@ export async function deductTokensMultiPackage(userId: string, tokens: number) {
     remainingToDeduct -= toDeduct
   }
   
-  // Sync Balance after all deductions
-  await syncUserBalance(userId)
-  
   return {
     success: true,
     deductedPackages,
@@ -269,31 +260,4 @@ export async function getUserTotalActiveTokens(userId: string) {
   })
   
   return result._sum.tokensRemaining || 0
-}
-
-/**
- * Sync Balance with active token packages
- * Converts tokens to IDR and updates Balance table
- */
-export async function syncUserBalance(userId: string) {
-  const totalTokens = await getUserTotalActiveTokens(userId)
-  
-  // Convert tokens to IDR (1 token = 1/50 Rupiah, or 50 tokens = Rp 1)
-  const TOKENS_PER_IDR = 50
-  const amountIdr = Math.floor(totalTokens / TOKENS_PER_IDR)
-  
-  // Upsert Balance (create if not exists, update if exists)
-  const balance = await prisma.balance.upsert({
-    where: { userId },
-    update: {
-      amountIdr,
-      updatedAt: new Date(),
-    },
-    create: {
-      userId,
-      amountIdr,
-    },
-  })
-  
-  return balance
 }
