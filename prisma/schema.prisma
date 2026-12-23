@@ -16,8 +16,15 @@ model User {
   updatedAt     DateTime  @updatedAt
   emailVerified Boolean   @default(false)
   image         String?
-  sessions      Session[]
-  accounts      Account[]
+  
+  // Relations
+  sessions        Session[]
+  accounts        Account[]
+  apiKeys         ApiKey[]
+  balance         Balance?
+  transactions    Transaction[]
+  usageLogs       UsageLog[]
+  tokenPackages   UserTokenPackage[]
 
   @@map("user")
 }
@@ -99,8 +106,219 @@ model Model {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   
+  // Relations
+  usageLogs   UsageLog[]
+  
   @@index([provider])
   @@index([category])
   @@index([isActive, isAvailable])
   @@map("model")
+}
+
+// User Balance - Saldo PAYG user
+model Balance {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Balance in IDR (smallest unit: Rupiah)
+  amountIdr Int      @default(0) // Saldo dalam Rupiah
+  
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([userId])
+  @@map("balance")
+}
+
+// API Keys - User API keys untuk akses API
+model ApiKey {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Key details
+  name        String   // User-friendly name, e.g., "Production Key"
+  key         String   @unique // Actual API key: mowel_live_xxx atau mowel_test_xxx
+  keyPrefix   String   // First 8 chars for display: mowel_li, mowel_te
+  
+  // Status
+  isActive    Boolean  @default(true)
+  
+  // Usage tracking
+  lastUsedAt  DateTime?
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  usageLogs   UsageLog[]
+  
+  @@index([userId])
+  @@index([key])
+  @@index([isActive])
+  @@map("api_key")
+}
+
+// Transactions - History top-up dan pembayaran
+model Transaction {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Transaction details
+  type            String   // "topup", "deduction", "refund"
+  amountIdr       Int      // Amount in Rupiah (positive for topup/refund, negative for deduction)
+  balanceBefore   Int      // Balance before transaction
+  balanceAfter    Int      // Balance after transaction
+  
+  // Payment details (for topup)
+  paymentMethod   String?  // "qris", "bank_transfer", etc.
+  paymentProvider String?  // "midtrans", "xendit", etc.
+  paymentId       String?  // External payment ID
+  paymentStatus   String   @default("pending") // "pending", "success", "failed", "expired"
+  
+  // Description
+  description     String?  // e.g., "Top-up via QRIS", "API usage deduction"
+  
+  // Metadata
+  metadata        Json?    // Additional data (invoice, receipt URL, etc.)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([userId])
+  @@index([paymentStatus])
+  @@index([createdAt])
+  @@map("transaction")
+}
+
+// Usage Logs - Log setiap API call
+model UsageLog {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiKeyId        String
+  apiKey          ApiKey   @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  modelId         String
+  model           Model    @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  
+  // Request details
+  endpoint        String   // e.g., "/v1/chat/completions", "/v1/images/generations"
+  method          String   // "POST", "GET"
+  
+  // Token usage
+  inputTokens     Int      @default(0)
+  outputTokens    Int      @default(0)
+  totalTokens     Int      @default(0)
+  
+  // Cost calculation (in IDR)
+  inputCostIdr    Int      @default(0)
+  outputCostIdr   Int      @default(0)
+  totalCostIdr    Int      @default(0)
+  
+  // Response details
+  statusCode      Int      // HTTP status code
+  responseTime    Int?     // Response time in milliseconds
+  
+  // Request metadata
+  ipAddress       String?
+  userAgent       String?
+  
+  // Error tracking
+  error           String?  // Error message if failed
+  
+  // Metadata
+  metadata        Json?    // Additional data (prompt preview, model params, etc.)
+  createdAt       DateTime @default(now())
+  
+  @@index([userId])
+  @@index([apiKeyId])
+  @@index([modelId])
+  @@index([createdAt])
+  @@index([statusCode])
+  @@map("usage_log")
+}
+
+// Token Package - Paket kuota token yang bisa dibeli user
+model TokenPackage {
+  id              Int      @id @default(autoincrement())
+  
+  // Package details
+  name            String   // e.g., "Kuota 5M Token"
+  slug            String   @unique // e.g., "quota-100k"
+  tokenCount      Int      // Jumlah token dalam paket (e.g., 5000000)
+  tokenLabel      String   // Display label: "5.000.000 Token"
+  tokenCompact    String   // Compact label: "5M"
+  
+  // Pricing
+  priceIdr        Int      // Harga dalam Rupiah
+  
+  // Description
+  subtitle        String   // Description untuk card
+  
+  // Status & ordering
+  isActive        Boolean  @default(true)
+  isPopular       Boolean  @default(false)
+  sortOrder       Int      @default(0)
+  
+  // Validity
+  validityDays    Int      @default(30) // Masa aktif default
+  
+  // Metadata
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Relations
+  userPackages    UserTokenPackage[]
+  
+  @@index([isActive])
+  @@index([sortOrder])
+  @@map("token_package")
+}
+
+// User Token Package - Paket yang dibeli oleh user
+model UserTokenPackage {
+  id              Int      @id @default(autoincrement())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packageId       Int
+  package         TokenPackage @relation(fields: [packageId], references: [id])
+  
+  // Purchase details
+  priceIdrPaid    Int      // Harga yang dibayar (snapshot saat beli)
+  tokenCount      Int      // Jumlah token yang dibeli (snapshot)
+  
+  // Usage tracking
+  tokensUsed      Int      @default(0)
+  tokensRemaining Int      // Computed: tokenCount - tokensUsed
+  
+  // Validity & expiry
+  validityDays    Int      // Masa aktif (snapshot dari package)
+  purchasedAt     DateTime @default(now())
+  activatedAt     DateTime? // Kapan pertama kali dipakai
+  expiresAt       DateTime? // purchasedAt + validityDays
+  
+  // Status
+  status          String   @default("active") // "active", "expired", "depleted"
+  lockStatus      String   @default("Active") // "Active", "Locked" (untuk UI compatibility)
+  
+  // Payment details
+  paymentMethod   String   // "qris", "usdt"
+  paymentNetwork  String?  // "TRC-20", "BEP-20" untuk USDT
+  paymentId       String?  // External payment ID
+  paymentStatus   String   @default("pending") // "pending", "success", "failed"
+  usdtAmount      Float?   // Nominal USDT jika pakai USDT
+  
+  // Metadata
+  metadata        Json?    // Additional data
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([userId])
+  @@index([packageId])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("user_token_package")
 }

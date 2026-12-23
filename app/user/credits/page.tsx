@@ -19,69 +19,20 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
 import { useMowel, type PaymentMethodType } from "@/context/MowelContext";
+import { useAuth } from "@/components/AuthProvider";
 import { IDR_PER_USD, formatCurrency } from "@/lib/mowel-data";
 
 interface QuotaOption {
-  id: string;
+  id: number;
+  slug: string;
+  name: string;
   priceIdr: number;
   tokenCount: number;
   tokenLabel: string;
   tokenCompact: string;
   subtitle: string;
-  popular?: boolean;
+  isPopular: boolean;
 }
-
-const QUOTA_OPTIONS: QuotaOption[] = [
-  {
-    id: "quota-25k",
-    priceIdr: 25000,
-    tokenCount: 1250000,
-    tokenLabel: "1.250.000 Token",
-    tokenCompact: "1,25M",
-    subtitle: "Uji coba endpoint & prompt awal",
-  },
-  {
-    id: "quota-50k",
-    priceIdr: 50000,
-    tokenCount: 2500000,
-    tokenLabel: "2.500.000 Token",
-    tokenCompact: "2,5M",
-    subtitle: "Eksplorasi & tugas harian ringan",
-  },
-  {
-    id: "quota-100k",
-    priceIdr: 100000,
-    tokenCount: 5000000,
-    tokenLabel: "5.000.000 Token",
-    tokenCompact: "5M",
-    subtitle: "Paling sering dipilih untuk coding",
-    popular: true,
-  },
-  {
-    id: "quota-250k",
-    priceIdr: 250000,
-    tokenCount: 12500000,
-    tokenLabel: "12.500.000 Token",
-    tokenCompact: "12,5M",
-    subtitle: "Sesi coding agent & API intensif",
-  },
-  {
-    id: "quota-500k",
-    priceIdr: 500000,
-    tokenCount: 25000000,
-    tokenLabel: "25.000.000 Token",
-    tokenCompact: "25M",
-    subtitle: "Trafik aplikasi produksi & multi-model",
-  },
-  {
-    id: "quota-1000k",
-    priceIdr: 1000000,
-    tokenCount: 50000000,
-    tokenLabel: "50.000.000 Token",
-    tokenCompact: "50M",
-    subtitle: "Beban kerja tim & skala tinggi",
-  },
-];
 
 interface UsdtNetwork {
   id: "trc20" | "bep20" | "polygon";
@@ -144,9 +95,15 @@ function formatCountdown(totalSeconds: number): string {
 export default function UserCreditsPage() {
   const { currency, balanceIdr, lockedBalanceIdr, deposits, addDeposit } =
     useMowel();
+  const { user, isPending: authPending } = useAuth();
 
+  const [quotaOptions, setQuotaOptions] = useState<QuotaOption[]>([]);
+  const [userPackages, setUserPackages] = useState<any[]>([]);
+  const [totalActiveTokens, setTotalActiveTokens] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadingUserPackages, setLoadingUserPackages] = useState(true);
   const [paymentTab, setPaymentTab] = useState<PaymentMethodType>("QRIS");
-  const [selectedQuotaId, setSelectedQuotaId] = useState<string>("quota-100k");
+  const [selectedQuotaId, setSelectedQuotaId] = useState<number | null>(null);
   const [selectedNetworkId, setSelectedNetworkId] =
     useState<UsdtNetwork["id"]>("trc20");
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
@@ -157,6 +114,87 @@ export default function UserCreditsPage() {
   const [copiedNmid, setCopiedNmid] = useState(false);
   const [topupSuccessMsg, setTopupSuccessMsg] = useState<string | null>(null);
 
+  // Fetch token packages from API
+  useEffect(() => {
+    async function fetchPackages() {
+      try {
+        console.log('Fetching token packages...');
+        const response = await fetch('/api/token-packages');
+        
+        console.log('Response status:', response.status);
+        console.log('Response headers:', response.headers);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const text = await response.text();
+        console.log('Response text:', text.substring(0, 200));
+        
+        if (!text) {
+          throw new Error('Empty response from API');
+        }
+        
+        const data = JSON.parse(text);
+        console.log('Parsed data:', data);
+        
+        if (data.success && Array.isArray(data.data)) {
+          console.log('Setting quota options:', data.data.length, 'packages');
+          setQuotaOptions(data.data);
+          // Set default selected quota to popular one
+          const popularPackage = data.data.find((p: QuotaOption) => p.isPopular);
+          if (popularPackage) {
+            setSelectedQuotaId(popularPackage.id);
+          } else if (data.data.length > 0) {
+            setSelectedQuotaId(data.data[0].id);
+          }
+        } else {
+          console.error('Invalid data format:', data);
+          throw new Error('Invalid data format from API');
+        }
+      } catch (error) {
+        console.error('Failed to fetch token packages:', error);
+        // Fallback: use empty array
+        setQuotaOptions([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    
+    fetchPackages();
+  }, []);
+
+  // Fetch user's purchased packages
+  useEffect(() => {
+    async function fetchUserPackages() {
+      if (!user?.id) {
+        console.log('No user ID, skipping fetch user packages');
+        setLoadingUserPackages(false);
+        return;
+      }
+      
+      try {
+        console.log('Fetching user packages for userId:', user.id);
+        const response = await fetch(`/api/token-packages/my-packages?userId=${user.id}`);
+        const data = await response.json();
+        
+        if (data.success) {
+          console.log('User packages loaded:', data.data.packages.length);
+          setUserPackages(data.data.packages);
+          setTotalActiveTokens(data.data.totalActiveTokens);
+        } else {
+          console.error('Failed to fetch user packages:', data.error);
+        }
+      } catch (error) {
+        console.error('Failed to fetch user packages:', error);
+      } finally {
+        setLoadingUserPackages(false);
+      }
+    }
+    
+    fetchUserPackages();
+  }, [user?.id]); // Re-fetch when user changes
+
   useEffect(() => {
     if (!paymentModalOpen) return;
     const timer = window.setInterval(() => {
@@ -165,17 +203,16 @@ export default function UserCreditsPage() {
     return () => window.clearInterval(timer);
   }, [paymentModalOpen]);
 
-  const selectedQuota =
-    QUOTA_OPTIONS.find((q) => q.id === selectedQuotaId) ?? QUOTA_OPTIONS[2];
+  const selectedQuota = quotaOptions.find((q) => q.id === selectedQuotaId) ?? quotaOptions[0];
   const selectedNetwork =
     USDT_NETWORKS.find((n) => n.id === selectedNetworkId) ?? USDT_NETWORKS[0];
 
-  const activeUsdtAmount = formatUsdtAmount(selectedQuota.priceIdr);
+  const activeUsdtAmount = selectedQuota ? formatUsdtAmount(selectedQuota.priceIdr) : 0;
   const activeDepositBatch = deposits.find((d) => d.lockStatus !== "Locked");
   const activeEstimatedTokens = Math.round(balanceIdr * TOKENS_PER_IDR);
 
   const qrisMerchantNmid = "ID1024389012845";
-  const qrisPayload = `00020101021226580016ID.CO.QRIS.WWW011893600914${qrisMerchantNmid}520457345303360540${selectedQuota.priceIdr}5802ID5917PT MOWEL AI IDN6007JAKARTA62140110${invoiceCode}6304`;
+  const qrisPayload = selectedQuota ? `00020101021226580016ID.CO.QRIS.WWW011893600914${qrisMerchantNmid}520457345303360540${selectedQuota.priceIdr}5802ID5917PT MOWEL AI IDN6007JAKARTA62140110${invoiceCode}6304` : '';
 
   const openPaymentModal = () => {
     setSecondsLeft(RATE_LOCK_SECONDS);
@@ -199,6 +236,8 @@ export default function UserCreditsPage() {
   };
 
   const handleCopyAmount = async () => {
+    if (!selectedQuota) return;
+    
     const amountText =
       paymentTab === "QRIS"
         ? String(selectedQuota.priceIdr)
@@ -222,30 +261,94 @@ export default function UserCreditsPage() {
     window.setTimeout(() => setCopiedNmid(false), 2000);
   };
 
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = async () => {
+    if (!selectedQuota) return;
+    
+    if (!user?.id) {
+      alert('Anda harus login terlebih dahulu');
+      return;
+    }
+    
     const isUsdt = paymentTab === "USDT";
-    addDeposit(
-      selectedQuota.priceIdr,
-      isUsdt
-        ? `Top-up Kuota ${selectedQuota.tokenLabel} via USDT (${selectedNetwork.label})`
-        : `Top-up Kuota ${selectedQuota.tokenLabel} via QRIS`,
-      {
-        tierId: selectedQuota.id,
-        tierName: `Kuota ${selectedQuota.tokenCompact} Token`,
-        validityDays: VALIDITY_DAYS,
-        tokenAmountLabel: selectedQuota.tokenLabel,
-        method: paymentTab,
-        network: isUsdt ? selectedNetwork.label : undefined,
-        usdtAmount: isUsdt ? activeUsdtAmount : undefined,
+    
+    try {
+      console.log('Processing payment for user:', user.id);
+      
+      // Call purchase API
+      const response = await fetch('/api/token-packages/purchase', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          packageId: selectedQuota.id,
+          paymentMethod: paymentTab.toLowerCase(),
+          paymentNetwork: isUsdt ? selectedNetwork.label : undefined,
+          usdtAmount: isUsdt ? activeUsdtAmount : undefined,
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        console.log('Purchase successful:', data.data);
+        
+        // Auto-confirm payment for demo (in production, this comes from webhook)
+        await fetch('/api/token-packages/confirm-payment', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            userPackageId: data.data.id,
+          }),
+        });
+        
+        console.log('Payment confirmed');
+        
+        // Also add to context for backward compatibility
+        addDeposit(
+          selectedQuota.priceIdr,
+          isUsdt
+            ? `Top-up Kuota ${selectedQuota.tokenLabel} via USDT (${selectedNetwork.label})`
+            : `Top-up Kuota ${selectedQuota.tokenLabel} via QRIS`,
+          {
+            tierId: String(selectedQuota.id),
+            tierName: `Kuota ${selectedQuota.tokenCompact} Token`,
+            validityDays: VALIDITY_DAYS,
+            tokenAmountLabel: selectedQuota.tokenLabel,
+            method: paymentTab,
+            network: isUsdt ? selectedNetwork.label : undefined,
+            usdtAmount: isUsdt ? activeUsdtAmount : undefined,
+          }
+        );
+        
+        setPaymentModalOpen(false);
+        setTopupSuccessMsg(
+          isUsdt
+            ? `Pembayaran ${activeUsdtAmount.toFixed(2)} USDT (${selectedNetwork.label}) terkonfirmasi · ${selectedQuota.tokenLabel} ditambahkan ke saldo.`
+            : `Pembayaran QRIS ${formatCurrency(selectedQuota.priceIdr, "IDR")} terkonfirmasi · ${selectedQuota.tokenLabel} ditambahkan ke saldo.`
+        );
+        
+        // Refresh user packages
+        const packagesResponse = await fetch(`/api/token-packages/my-packages?userId=${user.id}`);
+        const packagesData = await packagesResponse.json();
+        if (packagesData.success) {
+          setUserPackages(packagesData.data.packages);
+          setTotalActiveTokens(packagesData.data.totalActiveTokens);
+        }
+        
+      } else {
+        console.error('Purchase failed:', data.error);
+        alert('Pembayaran gagal: ' + data.error);
       }
-    );
-
-    setPaymentModalOpen(false);
-    setTopupSuccessMsg(
-      isUsdt
-        ? `Pembayaran ${activeUsdtAmount.toFixed(2)} USDT (${selectedNetwork.label}) terkonfirmasi · ${selectedQuota.tokenLabel} ditambahkan ke saldo.`
-        : `Pembayaran QRIS ${formatCurrency(selectedQuota.priceIdr, "IDR")} terkonfirmasi · ${selectedQuota.tokenLabel} ditambahkan ke saldo.`
-    );
+      
+    } catch (error) {
+      console.error('Payment error:', error);
+      alert('Terjadi kesalahan saat memproses pembayaran');
+    }
+    
     window.setTimeout(() => setTopupSuccessMsg(null), 5000);
   };
 
@@ -254,6 +357,27 @@ export default function UserCreditsPage() {
       pageTitle="Kredit & Tagihan"
       pageSubtitle="Pilih metode pembayaran QRIS atau USDT, tentukan nominal Rupiah dan kuota token yang diinginkan, lalu bayar langsung."
     >
+      {/* Auth Loading */}
+      {authPending && (
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121510] p-8 text-center">
+          <p className="text-sm text-[#8E9585]">Loading...</p>
+        </div>
+      )}
+
+      {/* Not Logged In */}
+      {!authPending && !user && (
+        <div className="rounded-2xl border border-[#FDBA74]/35 bg-[#1C1510] px-5 py-4 flex items-start gap-3">
+          <FontAwesomeIcon icon={faTriangleExclamation} className="w-4 h-4 text-[#FDBA74] shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-white">Anda belum login</p>
+            <p className="text-xs text-[#8E9585]">
+              Silakan login terlebih dahulu untuk membeli paket token.{' '}
+              <a href="/signin" className="text-[#C5F154] hover:underline">Login di sini</a>
+            </p>
+          </div>
+        </div>
+      )}
+
       {topupSuccessMsg && (
         <div
           role="status"
@@ -270,15 +394,25 @@ export default function UserCreditsPage() {
           <div className="space-y-1">
             <p className="text-xs text-[#8E9585]">Saldo Aktif Tersedia</p>
             <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white">
-              {formatCurrency(balanceIdr, currency)}
+              {loadingUserPackages ? (
+                <span className="text-[#8E9585]">Loading...</span>
+              ) : (
+                formatCurrency(balanceIdr, currency)
+              )}
             </p>
             <p className="text-xs font-mono tabular-nums text-[#C5F154]">
-              {activeEstimatedTokens.toLocaleString("id-ID")} Token
-              <span className="text-[#6E7566] font-sans ml-2">
-                {activeDepositBatch?.expiresAt
-                  ? `· Berlaku s/d ${activeDepositBatch.expiresAt}`
-                  : "· Siap diisi"}
-              </span>
+              {loadingUserPackages ? (
+                <span className="text-[#6E7566]">Calculating...</span>
+              ) : (
+                <>
+                  {totalActiveTokens.toLocaleString("id-ID")} Token
+                  <span className="text-[#6E7566] font-sans ml-2">
+                    {userPackages.length > 0
+                      ? `· ${userPackages.filter(p => p.status === 'active').length} paket aktif`
+                      : "· Siap diisi"}
+                  </span>
+                </>
+              )}
             </p>
           </div>
           <span className="w-10 h-10 rounded-xl bg-[#C5F154]/12 border border-[#C5F154]/25 flex items-center justify-center text-[#C5F154] shrink-0">
@@ -290,10 +424,22 @@ export default function UserCreditsPage() {
           <div className="space-y-1">
             <p className="text-xs text-[#8E9585]">Saldo Terkunci (Locked)</p>
             <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#FDBA74]">
-              {formatCurrency(lockedBalanceIdr, currency)}
+              {loadingUserPackages ? (
+                <span className="text-[#8E9585]">Loading...</span>
+              ) : (
+                formatCurrency(lockedBalanceIdr, currency)
+              )}
             </p>
             <p className="text-xs text-[#6E7566]">
-              Sisa kuota yang melewati masa aktif {VALIDITY_DAYS} hari.
+              {loadingUserPackages ? (
+                'Calculating...'
+              ) : (
+                <>
+                  {userPackages.filter(p => p.lockStatus === 'Locked').length > 0
+                    ? `${userPackages.filter(p => p.lockStatus === 'Locked').length} paket expired`
+                    : 'Tidak ada paket expired'}
+                </>
+              )}
             </p>
           </div>
           <span className="w-10 h-10 rounded-xl bg-[#FDBA74]/10 border border-[#FDBA74]/25 flex items-center justify-center text-[#FDBA74] shrink-0">
@@ -378,78 +524,88 @@ export default function UserCreditsPage() {
               aria-label="Pilihan kuota token Rupiah"
               className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
             >
-              {QUOTA_OPTIONS.map((option) => {
-                const isSelected = option.id === selectedQuota.id;
-                const usdtVal = formatUsdtAmount(option.priceIdr);
+              {loading ? (
+                <div className="col-span-2 text-center py-8">
+                  <p className="text-sm text-[#8E9585]">Loading packages...</p>
+                </div>
+              ) : quotaOptions.length === 0 ? (
+                <div className="col-span-2 text-center py-8">
+                  <p className="text-sm text-white">No packages available</p>
+                </div>
+              ) : (
+                quotaOptions.map((option) => {
+                  const isSelected = option.id === selectedQuotaId;
+                  const usdtVal = formatUsdtAmount(option.priceIdr);
 
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    onClick={() => setSelectedQuotaId(option.id)}
-                    className={`group rounded-2xl border p-5 text-left transition-colors cursor-pointer flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5F154] ${
-                      isSelected
-                        ? "border-[#C5F154] bg-[#171C12]"
-                        : "border-white/[0.08] bg-[#0B0D09] hover:border-white/25"
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`text-xs font-semibold ${
-                            option.popular
-                              ? "text-[#C5F154]"
-                              : "text-[#8E9585]"
-                          }`}
-                        >
-                          {option.popular ? "Populer · Kuota PAYG" : "Kuota PAYG"}
-                        </span>
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => setSelectedQuotaId(option.id)}
+                      className={`group rounded-2xl border p-5 text-left transition-colors cursor-pointer flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5F154] ${
+                        isSelected
+                          ? "border-[#C5F154] bg-[#171C12]"
+                          : "border-white/[0.08] bg-[#0B0D09] hover:border-white/25"
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`text-xs font-semibold ${
+                              option.isPopular
+                                ? "text-[#C5F154]"
+                                : "text-[#8E9585]"
+                            }`}
+                          >
+                            {option.isPopular ? "Populer · Kuota PAYG" : "Kuota PAYG"}
+                          </span>
 
-                        <span
-                          className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
-                            isSelected
-                              ? "border-[#C5F154] bg-[#C5F154] text-[#0B0D09]"
-                              : "border-white/20 bg-[#121510] text-transparent group-hover:border-white/40"
-                          }`}
-                        >
-                          <FontAwesomeIcon icon={faCheck} className="w-2.5 h-2.5" />
-                        </span>
+                          <span
+                            className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
+                              isSelected
+                                ? "border-[#C5F154] bg-[#C5F154] text-[#0B0D09]"
+                                : "border-white/20 bg-[#121510] text-transparent group-hover:border-white/40"
+                            }`}
+                          >
+                            <FontAwesomeIcon icon={faCheck} className="w-2.5 h-2.5" />
+                          </span>
+                        </div>
+
+                        <div className="space-y-1">
+                          <p className="text-xl font-extrabold tracking-tight font-mono tabular-nums text-white whitespace-nowrap">
+                            {option.tokenLabel}
+                          </p>
+                          <p className="text-xs text-[#8E9585] truncate">
+                            {option.subtitle}
+                          </p>
+                        </div>
                       </div>
 
-                      <div className="space-y-1">
-                        <p className="text-xl font-extrabold tracking-tight font-mono tabular-nums text-white whitespace-nowrap">
-                          {option.tokenLabel}
-                        </p>
-                        <p className="text-xs text-[#8E9585] truncate">
-                          {option.subtitle}
-                        </p>
+                      <div className="pt-3.5 border-t border-white/[0.07] flex items-baseline justify-between gap-2">
+                        <span
+                          className={`text-base font-extrabold font-mono tabular-nums whitespace-nowrap ${
+                            isSelected ? "text-[#C5F154]" : "text-white"
+                          }`}
+                        >
+                          {formatCurrency(option.priceIdr, "IDR")}
+                        </span>
+
+                        {paymentTab === "USDT" ? (
+                          <span className="text-xs font-mono font-semibold tabular-nums text-[#6EE7B7] whitespace-nowrap">
+                            {usdtVal.toFixed(2)} USDT
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-mono text-[#6E7566] whitespace-nowrap">
+                            QRIS · Rp 0 fee
+                          </span>
+                        )}
                       </div>
-                    </div>
-
-                    <div className="pt-3.5 border-t border-white/[0.07] flex items-baseline justify-between gap-2">
-                      <span
-                        className={`text-base font-extrabold font-mono tabular-nums whitespace-nowrap ${
-                          isSelected ? "text-[#C5F154]" : "text-white"
-                        }`}
-                      >
-                        {formatCurrency(option.priceIdr, "IDR")}
-                      </span>
-
-                      {paymentTab === "USDT" ? (
-                        <span className="text-xs font-mono font-semibold tabular-nums text-[#6EE7B7] whitespace-nowrap">
-                          {usdtVal.toFixed(2)} USDT
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-mono text-[#6E7566] whitespace-nowrap">
-                          QRIS · Rp 0 fee
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
@@ -475,13 +631,13 @@ export default function UserCreditsPage() {
             <div className="pb-3 flex items-center justify-between gap-3">
               <span className="text-[#8E9585]">Kuota Token</span>
               <span className="font-mono font-bold tabular-nums text-[#C5F154]">
-                {selectedQuota.tokenLabel}
+                {selectedQuota?.tokenLabel || '-'}
               </span>
             </div>
             <div className="py-3 flex items-center justify-between gap-3">
               <span className="text-[#8E9585]">Harga Rupiah</span>
               <span className="font-mono font-semibold tabular-nums text-white">
-                {formatCurrency(selectedQuota.priceIdr, "IDR")}
+                {selectedQuota ? formatCurrency(selectedQuota.priceIdr, "IDR") : '-'}
               </span>
             </div>
             <div className="py-3 flex items-center justify-between gap-3">
@@ -502,7 +658,7 @@ export default function UserCreditsPage() {
               <span className="font-semibold text-white">Total Tagihan</span>
               {paymentTab === "QRIS" ? (
                 <span className="text-xl font-extrabold font-mono tabular-nums text-white">
-                  {formatCurrency(selectedQuota.priceIdr, "IDR")}
+                  {selectedQuota ? formatCurrency(selectedQuota.priceIdr, "IDR") : '-'}
                 </span>
               ) : (
                 <span className="text-xl font-extrabold font-mono tabular-nums text-[#6EE7B7]">
@@ -548,7 +704,8 @@ export default function UserCreditsPage() {
           <button
             type="button"
             onClick={openPaymentModal}
-            className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full bg-[#C5F154] text-[#0B0D09] text-xs font-extrabold hover:bg-[#d3f774] transition-colors cursor-pointer whitespace-nowrap"
+            disabled={!selectedQuota || loading}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full bg-[#C5F154] text-[#0B0D09] text-xs font-extrabold hover:bg-[#d3f774] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <FontAwesomeIcon
               icon={paymentTab === "QRIS" ? faQrcode : faCoins}
@@ -556,8 +713,8 @@ export default function UserCreditsPage() {
             />
             <span>
               {paymentTab === "QRIS"
-                ? `Bayar via QRIS · ${formatCurrency(selectedQuota.priceIdr, "IDR")}`
-                : `Bayar via USDT · ${activeUsdtAmount.toFixed(2)} USDT`}
+                ? selectedQuota ? `Bayar via QRIS · ${formatCurrency(selectedQuota.priceIdr, "IDR")}` : 'Loading...'
+                : selectedQuota ? `Bayar via USDT · ${activeUsdtAmount.toFixed(2)} USDT` : 'Loading...'}
             </span>
             <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
           </button>
@@ -588,11 +745,31 @@ export default function UserCreditsPage() {
             </h2>
           </div>
           <span className="text-xs font-mono tabular-nums text-[#8E9585]">
-            {deposits.length} transaksi
+            {loadingUserPackages ? (
+              'Loading...'
+            ) : (
+              `${userPackages.length} transaksi`
+            )}
           </span>
         </div>
 
-        {deposits.length === 0 ? (
+        {loadingUserPackages ? (
+          <div className="py-12 px-6 text-center space-y-1.5">
+            <p className="text-sm font-bold text-white">Loading...</p>
+            <p className="text-xs text-[#6E7566]">
+              Memuat riwayat pembelian...
+            </p>
+          </div>
+        ) : !user ? (
+          <div className="py-12 px-6 text-center space-y-1.5">
+            <p className="text-sm font-bold text-white">
+              Login untuk melihat riwayat
+            </p>
+            <p className="text-xs text-[#6E7566]">
+              Silakan login terlebih dahulu untuk melihat riwayat pembelian kuota.
+            </p>
+          </div>
+        ) : userPackages.length === 0 ? (
           <div className="py-12 px-6 text-center space-y-1.5">
             <p className="text-sm font-bold text-white">
               Belum ada pembelian kuota
@@ -604,8 +781,12 @@ export default function UserCreditsPage() {
           </div>
         ) : (
           <div className="divide-y divide-white/[0.06] text-xs">
-            {deposits.map((item) => {
-              const isLocked = item.lockStatus === "Locked";
+            {userPackages.map((item) => {
+              const isLocked = item.lockStatus === "Locked" || item.status === "expired";
+              const isActive = item.status === "active" && new Date(item.expiresAt) > new Date();
+              const expiryDate = new Date(item.expiresAt);
+              const purchaseDate = new Date(item.purchasedAt);
+              
               return (
                 <div
                   key={item.id}
@@ -614,40 +795,60 @@ export default function UserCreditsPage() {
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-bold text-white">
-                        {item.tokenAmountLabel ??
-                          item.tierName ??
-                          "Top-up Kuota PAYG"}
+                        {item.package.tokenLabel}
                       </p>
                       <span className="text-[#6E7566]">·</span>
                       <span className="font-mono text-[#9FA696]">
-                        {item.method}
-                        {item.network ? ` (${item.network})` : ""}
+                        {item.paymentMethod.toUpperCase()}
+                        {item.paymentNetwork ? ` (${item.paymentNetwork})` : ""}
                       </span>
+                      {item.paymentStatus === 'pending' && (
+                        <>
+                          <span className="text-[#6E7566]">·</span>
+                          <span className="text-[#FDBA74] font-semibold">Pending</span>
+                        </>
+                      )}
                     </div>
-                    <p className="text-[11px] font-mono text-[#6E7566] truncate">
-                      {item.id} · {item.createdAt}
-                      {item.expiresAt ? ` · Batas: ${item.expiresAt}` : ""}
+                    <p className="text-[11px] font-mono text-[#6E7566]">
+                      Dibeli: {purchaseDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {' · '}
+                      Berlaku s/d: {expiryDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </p>
+                    <p className="text-[11px] text-[#8E9585]">
+                      Sisa token: {item.tokensRemaining.toLocaleString('id-ID')} dari {item.tokenCount.toLocaleString('id-ID')}
                     </p>
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-5 shrink-0">
                     <span
                       className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                        isLocked ? "text-[#FDBA74]" : "text-[#6EE7B7]"
+                        isLocked 
+                          ? "text-[#FDBA74]" 
+                          : isActive
+                            ? "text-[#6EE7B7]"
+                            : "text-[#8E9585]"
                       }`}
                     >
                       <FontAwesomeIcon
-                        icon={isLocked ? faLock : faCheck}
+                        icon={isLocked ? faLock : isActive ? faCheck : faClock}
                         className="w-2.5 h-2.5"
                       />
-                      <span>{isLocked ? "Locked" : "Aktif"}</span>
+                      <span>
+                        {isLocked 
+                          ? "Expired" 
+                          : isActive 
+                            ? "Aktif" 
+                            : item.paymentStatus === 'pending'
+                              ? "Pending"
+                              : "Unknown"}
+                      </span>
                     </span>
 
                     <div className="text-right font-mono tabular-nums">
                       <p className="font-bold text-white">
-                        {formatCurrency(item.amountIdr, currency)}
+                        {formatCurrency(item.priceIdrPaid, currency)}
                       </p>
-                      {item.usdtAmount !== undefined && (
+                      {item.usdtAmount && (
                         <p className="text-[11px] text-[#6EE7B7]">
                           {item.usdtAmount.toFixed(2)} USDT
                         </p>
@@ -662,7 +863,7 @@ export default function UserCreditsPage() {
       </section>
 
       {/* Payment Confirmation Modal (QRIS or Professional USDT Checkout) */}
-      {paymentModalOpen && (
+      {paymentModalOpen && selectedQuota && (
         <div
           role="dialog"
           aria-modal="true"
