@@ -6,67 +6,18 @@ import { usePathname } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBars,
-  faBolt,
-  faCalendarWeek,
-  faChevronDown,
-  faClock,
-  faCode,
-  faCube,
-  faImage,
   faUser,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import MowelLogo from "./MowelLogo";
 import { useMowel } from "@/context/MowelContext";
 import { useAuth } from "@/components/AuthProvider";
-import { PRODUCT_LIST, type ProductDefinition } from "@/lib/mowel-data";
-
-function ProductIcon({
-  iconKey,
-  color,
-}: {
-  iconKey: ProductDefinition["iconKey"];
-  color: string;
-}) {
-  const iconMap = {
-    code: faCode,
-    cube: faCube,
-    image: faImage,
-    bolt: faBolt,
-    calendar: faCalendarWeek,
-    clock: faClock,
-  };
-  return (
-    <FontAwesomeIcon
-      icon={iconMap[iconKey]}
-      className="w-3.5 h-3.5"
-      style={{ color }}
-    />
-  );
-}
 
 export default function Navbar() {
   const pathname = usePathname();
   const { currency, setCurrency } = useMowel();
   const { user } = useAuth();
-  const [productsOpen, setProductsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setProductsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const isProdukActive = pathname.startsWith("/produk");
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#0B0D09]/85 backdrop-blur-md">
@@ -78,67 +29,6 @@ export default function Navbar() {
           aria-label="Navigasi utama"
           className="hidden md:flex items-center gap-7 text-[13px] font-medium"
         >
-          <div ref={dropdownRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setProductsOpen((prev) => !prev)}
-              aria-expanded={productsOpen}
-              className={`inline-flex items-center gap-1.5 py-5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                isProdukActive
-                  ? "text-white border-b-2 border-[#C5F154]"
-                  : "text-[#9FA696] hover:text-white"
-              }`}
-            >
-              <span>Produk</span>
-              <FontAwesomeIcon
-                icon={faChevronDown}
-                className={`w-2.5 h-2.5 transition-transform duration-150 ${
-                  productsOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {productsOpen && (
-              <div className="absolute left-0 top-[calc(100%-2px)] w-[360px] rounded-2xl border border-white/10 bg-[#121510] p-2 shadow-2xl shadow-black/60">
-                <div className="grid grid-cols-1 gap-1">
-                  {PRODUCT_LIST.map((product) => {
-                    const active = pathname === `/produk/${product.slug}`;
-                    return (
-                      <Link
-                        key={product.slug}
-                        href={`/produk/${product.slug}`}
-                        onClick={() => setProductsOpen(false)}
-                        className={`flex items-start gap-3 p-2.5 rounded-xl transition-colors ${
-                          active
-                            ? "bg-white/[0.07]"
-                            : "hover:bg-white/[0.04]"
-                        }`}
-                      >
-                        <span
-                          className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border border-white/[0.08]"
-                          style={{ backgroundColor: product.accentMuted }}
-                        >
-                          <ProductIcon
-                            iconKey={product.iconKey}
-                            color={product.accent}
-                          />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[13px] font-semibold text-white">
-                            {product.name}
-                          </p>
-                          <p className="text-[11px] leading-snug text-[#8D9484] mt-0.5">
-                            {product.shortDesc}
-                          </p>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
           <Link
             href="/model-harga"
             className={`py-5 transition-colors whitespace-nowrap shrink-0 ${
@@ -148,17 +38,6 @@ export default function Navbar() {
             }`}
           >
             Model &amp; Harga
-          </Link>
-
-          <Link
-            href="/deposit"
-            className={`py-5 transition-colors whitespace-nowrap shrink-0 ${
-              pathname === "/deposit"
-                ? "text-white border-b-2 border-[#C5F154]"
-                : "text-[#9FA696] hover:text-white"
-            }`}
-          >
-            Deposit
           </Link>
 
           <Link
@@ -290,34 +169,9 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold tracking-wider text-[#6E7566] uppercase">
-              Produk
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {PRODUCT_LIST.map((product) => (
-                <Link
-                  key={product.slug}
-                  href={`/produk/${product.slug}`}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 p-2.5 rounded-lg border border-white/[0.06] bg-[#121510] text-xs font-medium text-white"
-                >
-                  <ProductIcon
-                    iconKey={product.iconKey}
-                    color={product.accent}
-                  />
-                  <span className="truncate">{product.name}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 text-sm font-medium text-[#D8DFD0] pt-2 border-t border-white/[0.06]">
+          <div className="flex flex-col gap-3 text-sm font-medium text-[#D8DFD0]">
             <Link href="/model-harga" onClick={() => setMobileOpen(false)}>
               Model &amp; Harga
-            </Link>
-            <Link href="/deposit" onClick={() => setMobileOpen(false)}>
-              Deposit
             </Link>
             <Link href="/dokumentasi" onClick={() => setMobileOpen(false)}>
               Dokumentasi

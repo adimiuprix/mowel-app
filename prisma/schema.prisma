@@ -69,3 +69,38 @@ model Verification {
   @@index([identifier])
   @@map("verification")
 }
+
+model Model {
+  id          String   @id @default(cuid())
+  name        String   @unique // e.g., "gpt-4", "claude-3-opus"
+  displayName String   // e.g., "GPT-4 Turbo", "Claude 3 Opus"
+  provider    String   // e.g., "openai", "anthropic", "google"
+  category    String   // e.g., "text", "image", "audio", "video"
+  description String?
+  
+  // Pricing
+  inputPrice  Float    // Price per million tokens (input)
+  outputPrice Float    // Price per million tokens (output)
+  
+  // Capabilities
+  contextWindow Int?   // Max context window in tokens
+  maxOutput     Int?   // Max output tokens
+  
+  // Features
+  supportsVision      Boolean @default(false)
+  supportsFunction    Boolean @default(false)
+  supportsStreaming   Boolean @default(false)
+  
+  // Status
+  isActive    Boolean  @default(true)
+  isAvailable Boolean  @default(true)
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([provider])
+  @@index([category])
+  @@index([isActive, isAvailable])
+  @@map("model")
+}
