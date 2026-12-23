@@ -392,28 +392,23 @@ export default function UserCreditsPage() {
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="rounded-2xl border border-[#C5F154]/25 bg-[#121510] p-5 flex items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-xs text-[#8E9585]">Saldo Aktif Tersedia</p>
-            <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white">
-              {loadingUserPackages ? (
-                <span className="text-[#8E9585]">Loading...</span>
-              ) : (
-                formatCurrency(balanceIdr, currency)
-              )}
-            </p>
-            <p className="text-xs font-mono tabular-nums text-[#C5F154]">
-              {loadingUserPackages ? (
-                <span className="text-[#6E7566]">Calculating...</span>
-              ) : (
-                <>
-                  {totalActiveTokens.toLocaleString("id-ID")} Token
-                  <span className="text-[#6E7566] font-sans ml-2">
-                    {userPackages.length > 0
-                      ? `· ${userPackages.filter(p => p.status === 'active').length} paket aktif`
-                      : "· Siap diisi"}
-                  </span>
-                </>
-              )}
-            </p>
+            <p className="text-xs text-[#8E9585]">Total Token Aktif</p>
+            {loadingUserPackages ? (
+              <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#8E9585]">
+                Loading...
+              </p>
+            ) : (
+              <>
+                <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white">
+                  {totalActiveTokens.toLocaleString("id-ID")}
+                </p>
+                <p className="text-xs font-mono tabular-nums text-[#C5F154]">
+                  {userPackages.filter(p => p.status === 'active' && new Date(p.expiresAt) > new Date()).length > 0
+                    ? `${userPackages.filter(p => p.status === 'active' && new Date(p.expiresAt) > new Date()).length} paket aktif`
+                    : user ? "Belum ada paket aktif" : "Login untuk melihat saldo"}
+                </p>
+              </>
+            )}
           </div>
           <span className="w-10 h-10 rounded-xl bg-[#C5F154]/12 border border-[#C5F154]/25 flex items-center justify-center text-[#C5F154] shrink-0">
             <FontAwesomeIcon icon={faWallet} className="w-4 h-4" />
@@ -422,25 +417,26 @@ export default function UserCreditsPage() {
 
         <div className="rounded-2xl border border-white/[0.08] bg-[#121510] p-5 flex items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-xs text-[#8E9585]">Saldo Terkunci (Locked)</p>
-            <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#FDBA74]">
-              {loadingUserPackages ? (
-                <span className="text-[#8E9585]">Loading...</span>
-              ) : (
-                formatCurrency(lockedBalanceIdr, currency)
-              )}
-            </p>
-            <p className="text-xs text-[#6E7566]">
-              {loadingUserPackages ? (
-                'Calculating...'
-              ) : (
-                <>
-                  {userPackages.filter(p => p.lockStatus === 'Locked').length > 0
-                    ? `${userPackages.filter(p => p.lockStatus === 'Locked').length} paket expired`
+            <p className="text-xs text-[#8E9585]">Token Terkunci</p>
+            {loadingUserPackages ? (
+              <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#8E9585]">
+                Loading...
+              </p>
+            ) : (
+              <>
+                <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#FDBA74]">
+                  {userPackages
+                    .filter(p => p.lockStatus === 'Locked' || (p.status === 'expired'))
+                    .reduce((sum, p) => sum + p.tokensRemaining, 0)
+                    .toLocaleString("id-ID")}
+                </p>
+                <p className="text-xs text-[#6E7566]">
+                  {userPackages.filter(p => p.lockStatus === 'Locked' || p.status === 'expired').length > 0
+                    ? `${userPackages.filter(p => p.lockStatus === 'Locked' || p.status === 'expired').length} paket expired`
                     : 'Tidak ada paket expired'}
-                </>
-              )}
-            </p>
+                </p>
+              </>
+            )}
           </div>
           <span className="w-10 h-10 rounded-xl bg-[#FDBA74]/10 border border-[#FDBA74]/25 flex items-center justify-center text-[#FDBA74] shrink-0">
             <FontAwesomeIcon icon={faLock} className="w-4 h-4" />
