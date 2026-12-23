@@ -86,13 +86,18 @@ export async function purchaseTokenPackage(
  * Confirm payment for user token package
  */
 export async function confirmTokenPackagePayment(userPackageId: number) {
-  return await prisma.userTokenPackage.update({
+  const userPackage = await prisma.userTokenPackage.update({
     where: { id: userPackageId },
     data: {
       paymentStatus: 'success',
       activatedAt: new Date(),
     },
   })
+  
+  // Sync user balance after confirmation
+  await syncUserBalance(userPackage.userId)
+  
+  return userPackage
 }
 
 /**
@@ -143,6 +148,8 @@ export async function getActiveTokenPackage(userId: string) {
 
 /**
  * Deduct tokens from user's active package
+ * Prioritizes packages that expire soonest (FIFO)
+ * Returns updated package or null if insufficient balance
  */
 export async function deductTokensFromPackage(userId: string, tokens: number) {
   const activePackage = await getActiveTokenPackage(userId)
@@ -154,7 +161,7 @@ export async function deductTokensFromPackage(userId: string, tokens: number) {
   const newRemaining = activePackage.tokensRemaining - tokens
   const newUsed = activePackage.tokensUsed + tokens
   
-  return await prisma.userTokenPackage.update({
+  const updatedPackage = await prisma.userTokenPackage.update({
     where: { id: activePackage.id },
     data: {
       tokensUsed: newUsed,
@@ -163,6 +170,65 @@ export async function deductTokensFromPackage(userId: string, tokens: number) {
       activatedAt: activePackage.activatedAt || new Date(),
     },
   })
+  
+  // Sync Balance after deduction
+  await syncUserBalance(userId)
+  
+  return updatedPackage
+}
+
+/**
+ * Deduct tokens with multi-package support
+ * When one package is insufficient, deduct from multiple packages
+ */
+export async function deductTokensMultiPackage(userId: string, tokens: number) {
+  let remainingToDeduct = tokens
+  const deductedPackages: any[] = []
+  
+  while (remainingToDeduct > 0) {
+    const activePackage = await getActiveTokenPackage(userId)
+    
+    if (!activePackage) {
+      // Insufficient total balance - rollback not supported, 
+      // in production use transaction
+      return {
+        success: false,
+        deductedPackages,
+        remainingToDeduct,
+      }
+    }
+    
+    const toDeduct = Math.min(remainingToDeduct, activePackage.tokensRemaining)
+    const newRemaining = activePackage.tokensRemaining - toDeduct
+    const newUsed = activePackage.tokensUsed + toDeduct
+    
+    const updatedPackage = await prisma.userTokenPackage.update({
+      where: { id: activePackage.id },
+      data: {
+        tokensUsed: newUsed,
+        tokensRemaining: newRemaining,
+        status: newRemaining === 0 ? 'depleted' : 'active',
+        activatedAt: activePackage.activatedAt || new Date(),
+      },
+    })
+    
+    deductedPackages.push({
+      packageId: updatedPackage.id,
+      tokensDeducted: toDeduct,
+      tokensRemaining: newRemaining,
+    })
+    
+    remainingToDeduct -= toDeduct
+  }
+  
+  // Sync Balance after all deductions
+  await syncUserBalance(userId)
+  
+  return {
+    success: true,
+    deductedPackages,
+    remainingToDeduct: 0,
+  }
 }
 
 /**
@@ -203,4 +269,31 @@ export async function getUserTotalActiveTokens(userId: string) {
   })
   
   return result._sum.tokensRemaining || 0
+}
+
+/**
+ * Sync Balance with active token packages
+ * Converts tokens to IDR and updates Balance table
+ */
+export async function syncUserBalance(userId: string) {
+  const totalTokens = await getUserTotalActiveTokens(userId)
+  
+  // Convert tokens to IDR (1 token = 1/50 Rupiah, or 50 tokens = Rp 1)
+  const TOKENS_PER_IDR = 50
+  const amountIdr = Math.floor(totalTokens / TOKENS_PER_IDR)
+  
+  // Upsert Balance (create if not exists, update if exists)
+  const balance = await prisma.balance.upsert({
+    where: { userId },
+    update: {
+      amountIdr,
+      updatedAt: new Date(),
+    },
+    create: {
+      userId,
+      amountIdr,
+    },
+  })
+  
+  return balance
 }

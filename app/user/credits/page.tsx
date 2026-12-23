@@ -164,34 +164,46 @@ export default function UserCreditsPage() {
     fetchPackages();
   }, []);
 
-  // Fetch user's purchased packages
-  useEffect(() => {
-    async function fetchUserPackages() {
-      if (!user?.id) {
-        console.log('No user ID, skipping fetch user packages');
-        setLoadingUserPackages(false);
-        return;
-      }
-      
-      try {
-        console.log('Fetching user packages for userId:', user.id);
-        const response = await fetch(`/api/token-packages/my-packages?userId=${user.id}`);
-        const data = await response.json();
-        
-        if (data.success) {
-          console.log('User packages loaded:', data.data.packages.length);
-          setUserPackages(data.data.packages);
-          setTotalActiveTokens(data.data.totalActiveTokens);
-        } else {
-          console.error('Failed to fetch user packages:', data.error);
-        }
-      } catch (error) {
-        console.error('Failed to fetch user packages:', error);
-      } finally {
-        setLoadingUserPackages(false);
-      }
+  // Fetch user's purchased packages - reusable function
+  const fetchUserPackages = async () => {
+    if (!user?.id) {
+      console.log('[FetchPackages] No user ID, skipping');
+      setLoadingUserPackages(false);
+      return;
     }
     
+    try {
+      console.log('[FetchPackages] Starting fetch for userId:', user.id);
+      setLoadingUserPackages(true);
+      
+      const response = await fetch(`/api/token-packages/my-packages?userId=${user.id}`, {
+        cache: 'no-store', // Force fresh data
+      });
+      const data = await response.json();
+      
+      console.log('[FetchPackages] Response:', data);
+      
+      if (data.success) {
+        console.log('[FetchPackages] Setting packages:', data.data.packages.length);
+        console.log('[FetchPackages] Setting totalActiveTokens:', data.data.totalActiveTokens);
+        
+        setUserPackages(data.data.packages);
+        setTotalActiveTokens(data.data.totalActiveTokens);
+        
+        console.log('[FetchPackages] State updated');
+      } else {
+        console.error('[FetchPackages] Failed:', data.error);
+      }
+    } catch (error) {
+      console.error('[FetchPackages] Error:', error);
+    } finally {
+      setLoadingUserPackages(false);
+    }
+  };
+
+  // Initial fetch when user changes
+  useEffect(() => {
+    console.log('[UseEffect] User changed, fetching packages');
     fetchUserPackages();
   }, [user?.id]); // Re-fetch when user changes
 
@@ -295,7 +307,7 @@ export default function UserCreditsPage() {
         console.log('Purchase successful:', data.data);
         
         // Auto-confirm payment for demo (in production, this comes from webhook)
-        await fetch('/api/token-packages/confirm-payment', {
+        const confirmResponse = await fetch('/api/token-packages/confirm-payment', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -305,7 +317,21 @@ export default function UserCreditsPage() {
           }),
         });
         
-        console.log('Payment confirmed');
+        const confirmData = await confirmResponse.json();
+        console.log('Payment confirmation response:', confirmData);
+        
+        if (!confirmData.success) {
+          console.error('Payment confirmation failed:', confirmData.error);
+          alert('Gagal konfirmasi pembayaran: ' + confirmData.error);
+          return;
+        }
+        
+        console.log('Payment confirmed successfully');
+        
+        // Refresh user packages BEFORE showing success message
+        console.log('[ConfirmPayment] Calling fetchUserPackages()');
+        await fetchUserPackages();
+        console.log('[ConfirmPayment] fetchUserPackages() completed');
         
         // Also add to context for backward compatibility
         addDeposit(
@@ -330,14 +356,6 @@ export default function UserCreditsPage() {
             ? `Pembayaran ${activeUsdtAmount.toFixed(2)} USDT (${selectedNetwork.label}) terkonfirmasi · ${selectedQuota.tokenLabel} ditambahkan ke saldo.`
             : `Pembayaran QRIS ${formatCurrency(selectedQuota.priceIdr, "IDR")} terkonfirmasi · ${selectedQuota.tokenLabel} ditambahkan ke saldo.`
         );
-        
-        // Refresh user packages
-        const packagesResponse = await fetch(`/api/token-packages/my-packages?userId=${user.id}`);
-        const packagesData = await packagesResponse.json();
-        if (packagesData.success) {
-          setUserPackages(packagesData.data.packages);
-          setTotalActiveTokens(packagesData.data.totalActiveTokens);
-        }
         
       } else {
         console.error('Purchase failed:', data.error);
@@ -401,6 +419,12 @@ export default function UserCreditsPage() {
               <>
                 <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white">
                   {totalActiveTokens.toLocaleString("id-ID")}
+                  {/* Debug info */}
+                  {process.env.NODE_ENV === 'development' && (
+                    <span className="text-xs text-[#6E7566] ml-2">
+                      ({userPackages.length} total)
+                    </span>
+                  )}
                 </p>
                 <p className="text-xs font-mono tabular-nums text-[#C5F154]">
                   {userPackages.filter(p => p.status === 'active' && new Date(p.expiresAt) > new Date()).length > 0

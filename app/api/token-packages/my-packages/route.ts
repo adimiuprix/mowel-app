@@ -11,6 +11,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const userId = searchParams.get('userId')
 
+    console.log('[API my-packages] Request for userId:', userId)
+
     if (!userId) {
       return NextResponse.json(
         {
@@ -34,10 +36,33 @@ export async function GET(request: Request) {
       },
     })
 
+    console.log('[API my-packages] Found packages:', packages.length)
+    
+    // Log each package details
+    packages.forEach((pkg, i) => {
+      console.log(`[API my-packages] Package ${i + 1}:`, {
+        id: pkg.id,
+        status: pkg.status,
+        lockStatus: pkg.lockStatus,
+        tokensRemaining: pkg.tokensRemaining,
+        expiresAt: pkg.expiresAt,
+        isExpired: pkg.expiresAt ? new Date(pkg.expiresAt) <= new Date() : false,
+      })
+    })
+
     // Calculate total active tokens
-    const totalActiveTokens = packages
-      .filter(p => p.status === 'active' && new Date(p.expiresAt!) > new Date())
-      .reduce((sum, p) => sum + p.tokensRemaining, 0)
+    const now = new Date()
+    const activePackages = packages.filter(p => {
+      const isActive = p.status === 'active'
+      const notExpired = p.expiresAt ? new Date(p.expiresAt) > now : false
+      console.log(`[API my-packages] Package ${p.id}: isActive=${isActive}, notExpired=${notExpired}`)
+      return isActive && notExpired
+    })
+    
+    const totalActiveTokens = activePackages.reduce((sum, p) => sum + p.tokensRemaining, 0)
+    
+    console.log('[API my-packages] Active packages count:', activePackages.length)
+    console.log('[API my-packages] Total active tokens:', totalActiveTokens)
 
     return NextResponse.json({
       success: true,
