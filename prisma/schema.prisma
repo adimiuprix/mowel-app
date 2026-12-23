@@ -146,6 +146,21 @@ model ApiKey {
   // Status
   isActive    Boolean  @default(true)
   
+  // Expiration
+  expiresAt   DateTime? // Null = never expires
+  
+  // Package Assignment (which user package this key uses)
+  packageId   Int?     // Reference to UserTokenPackage
+  package     UserTokenPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  
+  // Quota Settings (alternative: use all user packages)
+  hasUnlimitedQuota Boolean @default(false) // If true, use all user packages (not tied to one)
+  quotaLimit        Int?    // Max tokens this key can use (null if unlimited)
+  quotaUsed         Int     @default(0) // Tokens already used by this key
+  
+  // Permissions
+  canQueryUserQuota Boolean @default(false) // Can this key check user's total quota?
+  
   // Usage tracking
   lastUsedAt  DateTime?
   
@@ -159,6 +174,8 @@ model ApiKey {
   @@index([userId])
   @@index([key])
   @@index([isActive])
+  @@index([expiresAt])
+  @@index([packageId])
   @@map("api_key")
 }
 
@@ -315,6 +332,9 @@ model UserTokenPackage {
   metadata        Json?    // Additional data
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  
+  // Relations
+  apiKeys         ApiKey[] // API keys using this package
   
   @@index([userId])
   @@index([packageId])
