@@ -164,8 +164,9 @@ export default function UserApiKeysPage() {
           quantity: newKeyQuantity,
           expirationTime: newKeyExpiration === 'custom' ? newKeyCustomExpiration : newKeyExpiration,
           packageId: newKeyPackageId,
-          hasUnlimitedQuota: newKeyUnlimitedQuota,
-          quotaLimit: newKeyUnlimitedQuota ? null : newKeyQuotaLimit,
+          // If a specific package is selected, quota comes from that package (not unlimited)
+          hasUnlimitedQuota: newKeyPackageId ? false : newKeyUnlimitedQuota,
+          quotaLimit: newKeyPackageId ? null : (newKeyUnlimitedQuota ? null : newKeyQuotaLimit),
           canQueryUserQuota: newKeyCanQueryQuota,
           mode: 'live',
         }),
@@ -463,7 +464,7 @@ export default function UserApiKeysPage() {
                 <tr className="border-b border-white/[0.07] text-[10px] font-semibold tracking-[0.1em] text-[#6E7566] uppercase">
                   <th className="py-3.5 px-6">Nama &amp; Prefix</th>
                   <th className="py-3.5 px-4">Package</th>
-                  <th className="py-3.5 px-4 text-right">Quota</th>
+                  <th className="py-3.5 px-4 text-right">Quota / Tokens</th>
                   <th className="py-3.5 px-4">Expires</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-6 text-right">Aksi</th>
@@ -513,7 +514,28 @@ export default function UserApiKeysPage() {
                       </td>
 
                       <td className="py-4 px-4 text-right">
-                        {item.hasUnlimitedQuota ? (
+                        {item.package ? (
+                          // Tied to a package: show package tokens remaining
+                          (() => {
+                            const pct = Math.min(100, Math.round((1 - item.package.tokensRemaining / (item.package.tokensRemaining + item.quotaUsed || 1)) * 100))
+                            const pkgPct = item.package.tokenCount
+                              ? Math.min(100, Math.round((item.package.tokensRemaining / item.package.tokenCount) * 100))
+                              : 100
+                            return (
+                              <>
+                                <div className="text-[11px] text-[#8E9585] mb-1">
+                                  {item.package.tokensRemaining.toLocaleString()} tokens
+                                </div>
+                                <div className="ml-auto w-24 h-1 rounded-full bg-white/[0.07] overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full ${pkgPct <= 10 ? 'bg-[#FB9274]' : 'bg-[#C5F154]'}`}
+                                    style={{ width: `${pkgPct}%` }}
+                                  />
+                                </div>
+                              </>
+                            )
+                          })()
+                        ) : item.hasUnlimitedQuota ? (
                           <span className="text-[#6EE7B7] font-semibold text-xs">Unlimited</span>
                         ) : (
                           <>

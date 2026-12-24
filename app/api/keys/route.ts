@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
               id: pkg.id,
               name: pkg.package.name,
               tokensRemaining: pkg.tokensRemaining,
+              tokenCount: pkg.tokenCount,
               expiresAt: pkg.expiresAt,
             }
           }
