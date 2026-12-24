@@ -36,7 +36,7 @@ mowel_live_c8784f3a052a7ece161c62aacb8569d3cd015153fca48327a868cfd03eaa5e08
 
 **Local:**
 - Gateway: `http://localhost:3000/api/v1`
-- Models List: `http://localhost:3000/api/models`
+- Models List: `http://localhost:3000/api/v1/models`
 
 **Production:** Update `BASE_URL` in each script
 
@@ -74,7 +74,7 @@ mowel_live_c8784f3a052a7ece161c62aacb8569d3cd015153fca48327a868cfd03eaa5e08
 | `deepseek-chat` | DeepSeek Chat | DeepSeek | Text |
 | `dall-e-3` | DALL-E 3 | OpenAI | Image |
 
-**Get live list:** `GET /api/models`
+**Get live list:** `GET /api/v1/models`
 
 ## 🔒 Security Features
 
@@ -86,7 +86,7 @@ mowel_live_c8784f3a052a7ece161c62aacb8569d3cd015153fca48327a868cfd03eaa5e08
 ## 💡 Tips
 
 1. **Always use internal model names** - OpenRouter format will be rejected
-2. **Check /api/models** - Get current list of available models
+2. **Check /api/v1/models** - Get current list of available models
 3. **Monitor token usage** - Track costs at `/user/credits`
 4. **Use environment variables** - Store API keys in `.env` files
 5. **Handle errors gracefully** - Check response status codes
@@ -113,7 +113,7 @@ Latest test (Node.js):
 
 - Dashboard: http://localhost:3000/user/keys
 - Credits: http://localhost:3000/user/credits
-- Models List: http://localhost:3000/api/models
+- Models List: http://localhost:3000/api/v1/models
 - OpenRouter Docs: https://openrouter.ai/docs (for reference only)
 
 ---

@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error: {
-          message: `Model '${body.model}' is not available. Check /api/models for available models.`,
+          message: `Model '${body.model}' is not available. Check /api/v1/models for available models.`,
           type: "invalid_request_error",
           code: "model_not_found",
         },

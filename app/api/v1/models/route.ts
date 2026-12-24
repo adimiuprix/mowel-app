@@ -1,6 +1,6 @@
 /**
  * Models API: List available models
- * GET /api/models
+ * GET /api/v1/models
  * 
  * Public endpoint to list all active and available models
  */

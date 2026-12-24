@@ -2,18 +2,25 @@
  * Better Auth Configuration
  * https://better-auth.com/docs/installation
  */
-
 import { betterAuth } from "better-auth"
-import { Pool } from "pg"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
+import { prismaAdapter } from "better-auth/adapters/prisma"
+import { prisma } from "./prisma"
 
 export const auth = betterAuth({
-  database: pool,
+  database: prismaAdapter(prisma, {
+    provider: "postgresql",
+  }),
   emailAndPassword: {
     enabled: true,
+    requireEmailVerification: false, // Disable untuk development
+  },
+  user: {
+    additionalFields: {
+      name: {
+        type: "string",
+        required: false,
+      },
+    },
   },
   session: {
     cookieCache: {
@@ -25,11 +32,4 @@ export const auth = betterAuth({
     disableCSRFCheck: process.env.NODE_ENV === "development",
     cookiePrefix: "better-auth",
   },
-  // Uncomment untuk menambahkan social providers
-  // socialProviders: {
-  //   github: {
-  //     clientId: process.env.GITHUB_CLIENT_ID as string,
-  //     clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
-  //   },
-  // },
 })

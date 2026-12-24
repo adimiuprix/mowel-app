@@ -86,7 +86,11 @@ export default function DaftarPage() {
       }, 2000);
     } catch (error) {
       console.error("Signup error:", error);
-      setErrorMsg("Terjadi kesalahan. Silakan coba lagi.");
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan. Silakan coba lagi.";
+      setErrorMsg(`Error: ${errorMessage}`);
       setLoading(false);
     }
   };
