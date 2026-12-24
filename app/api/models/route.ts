@@ -1,11 +1,13 @@
 /**
- * Get available models
+ * Models API: List available models
+ * GET /api/models
+ * 
+ * Public endpoint to list all active and available models
  */
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
-import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
-
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const models = await prisma.model.findMany({
       where: {
@@ -13,30 +15,39 @@ export async function GET(request: NextRequest) {
         isAvailable: true,
       },
       select: {
-        id: true,
         name: true,
         displayName: true,
         provider: true,
         category: true,
+        description: true,
+        inputPrice: true,
+        outputPrice: true,
+        contextWindow: true,
+        maxOutput: true,
+        supportsVision: true,
+        supportsFunction: true,
+        supportsStreaming: true,
       },
       orderBy: [
         { provider: 'asc' },
         { name: 'asc' },
       ],
-    })
+    });
 
     return NextResponse.json({
-      success: true,
+      object: "list",
       data: models,
-    })
+    });
   } catch (error) {
-    console.error('[API] Error fetching models:', error)
+    console.error("Error fetching models:", error);
     return NextResponse.json(
       {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to fetch models',
+        error: {
+          message: "Failed to fetch models",
+          type: "internal_error",
+        },
       },
       { status: 500 }
-    )
+    );
   }
 }

@@ -143,16 +143,47 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Look up model in local DB (optional, used for UsageLog & cost calculation)
-  const dbModel = await getModelByName(body.model).catch(() => null);
+  // 3. Validate model exists in our database (single source of truth)
+  const dbModel = await prisma.model.findFirst({
+    where: {
+      name: body.model,
+      isActive: true,
+      isAvailable: true,
+    },
+  });
 
-  // 4. Forward request to OpenRouter using server's real OPENROUTER_API_KEY
+  if (!dbModel) {
+    return NextResponse.json(
+      {
+        error: {
+          message: `Model '${body.model}' is not available. Check /api/models for available models.`,
+          type: "invalid_request_error",
+          code: "model_not_found",
+        },
+      },
+      { status: 400 }
+    );
+  }
+
+  if (!dbModel.openRouterModelName) {
+    return NextResponse.json(
+      {
+        error: {
+          message: `Model '${body.model}' is not configured for OpenRouter integration.`,
+          type: "configuration_error",
+          code: "model_not_configured",
+        },
+      },
+      { status: 500 }
+    );
+  }
+
+  // 4. Forward request to OpenRouter using our mapped model name
   try {
     const openrouter = getOpenRouter();
-
     const result = await openrouter.chat.send({
       chatRequest: {
-        model: body.model,
+        model: dbModel.openRouterModelName,
         messages: body.messages as never,
         temperature: body.temperature,
         maxTokens: body.max_tokens ?? body.maxTokens,
