@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createApiKey, createApiKeysBulk, getUserApiKeys, getApiKeyUsageStats } from '@/lib/db/api-key'
+import { createApiKey, createApiKeysBulk, getUserApiKeys, getApiKeyUsageStats, maskApiKey } from '@/lib/db/api-key'
 import { prisma } from '@/lib/prisma'
 
 export async function GET(request: NextRequest) {
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
         return {
           id: key.id,
           name: key.name,
-          prefix: key.keyPrefix,
+          maskedKey: maskApiKey(key.key),
           createdAt: key.createdAt.toLocaleDateString('id-ID', {
             day: '2-digit',
             month: 'short',
@@ -180,7 +180,7 @@ export async function POST(request: NextRequest) {
           id: apiKey.id,
           name: apiKey.name,
           key: apiKey.key, // Return full key ONCE on creation
-          prefix: apiKey.keyPrefix,
+
           createdAt: apiKey.createdAt,
           expiresAt: apiKey.expiresAt,
           isActive: apiKey.isActive,

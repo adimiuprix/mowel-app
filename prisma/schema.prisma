@@ -123,9 +123,7 @@ model ApiKey {
   // Key details
   name        String   // User-friendly name, e.g., "Production Key"
   key         String   @unique // Actual API key: mowel_live_xxx atau mowel_test_xxx
-  keyPrefix   String   // First 8 chars for display: mowel_li, mowel_te
-  
-  // Status
+    // Status
   isActive    Boolean  @default(true)
   
   // Expiration

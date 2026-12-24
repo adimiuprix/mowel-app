@@ -51,7 +51,8 @@ async function main() {
   user.apiKeys.forEach(k => {
     const isExpired = k.expiresAt ? k.expiresAt <= now : false
     console.log(`\n  [${k.id}] ${k.name}`)
-    console.log('  prefix            :', k.keyPrefix)
+    const masked = k.key.replace(/^(mowel_(?:live|test)_)(.{4}).*(.{4})$/, '$1$2****...**$3')
+    console.log('  maskedKey        :', masked)
     console.log('  active            :', k.isActive)
     console.log('  packageId         :', k.packageId ?? 'all packages')
     console.log('  hasUnlimitedQuota :', k.hasUnlimitedQuota)

@@ -21,7 +21,7 @@ import { formatCurrency } from "@/lib/mowel-data";
 interface ApiKeyItem {
   id: string
   name: string
-  prefix: string
+  maskedKey: string
   createdAt: string
   lastUsed: string
   spentIdr: number
@@ -131,7 +131,7 @@ export default function UserApiKeysPage() {
       const matchesQuery =
         q.length === 0 ||
         k.name.toLowerCase().includes(q) ||
-        k.prefix.toLowerCase().includes(q);
+        k.maskedKey.toLowerCase().includes(q);
       return matchesStatus && matchesQuery;
     });
   }, [apiKeys, search, statusFilter]);
@@ -372,7 +372,7 @@ export default function UserApiKeysPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama atau prefix key..."
+            placeholder="Cari nama atau key..."
             aria-label="Cari API key"
             className="w-full h-10 pl-9 pr-8 rounded-xl border border-white/10 bg-[#121510] text-xs text-white placeholder:text-[#6E7566] focus:outline-none focus:border-[#C5F154]"
           />
@@ -484,12 +484,12 @@ export default function UserApiKeysPage() {
                         <p className="font-bold text-white">{item.name}</p>
                         <div className="mt-1 inline-flex items-center gap-2">
                           <code className="font-mono text-[11px] text-[#8E9585]">
-                            {item.prefix}
+                            {item.maskedKey}
                           </code>
                           <button
                             type="button"
-                            onClick={() => copyText(item.id, item.prefix)}
-                            aria-label={`Salin prefix ${item.name}`}
+                            onClick={() => copyText(item.id, item.maskedKey)}
+                            aria-label={`Salin key ${item.name}`}
                             className="text-[#6E7566] hover:text-white cursor-pointer"
                           >
                             <FontAwesomeIcon

@@ -98,7 +98,6 @@ export async function getUserUsageLogs(
       apiKey: {
         select: {
           name: true,
-          keyPrefix: true,
         },
       },
     },
@@ -264,7 +263,6 @@ export async function getRecentErrors(userId: string, limit: number = 10) {
       apiKey: {
         select: {
           name: true,
-          keyPrefix: true,
         },
       },
     },

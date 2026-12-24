@@ -10,16 +10,19 @@ import crypto from 'crypto'
  * Generate secure API key
  * Format: mowel_live_xxx... or mowel_test_xxx...
  */
-export function generateApiKey(mode: 'live' | 'test' = 'live'): {
-  key: string
-  prefix: string
-} {
-  // Generate 32 random bytes = 64 hex characters
+export function generateApiKey(mode: 'live' | 'test' = 'live'): string {
   const randomBytes = crypto.randomBytes(32).toString('hex')
-  const key = `mowel_${mode}_${randomBytes}`
-  const prefix = `${key.substring(0, 16)}...${key.substring(key.length - 4)}`
-  
-  return { key, prefix }
+  return `mowel_${mode}_${randomBytes}`
+}
+
+/**
+ * Mask API key for safe display in client
+ * e.g. mowel_live_abc2b953...full...b953 -> mowel_live_abc2****...**b953
+ */
+export function maskApiKey(key: string): string {
+  const match = key.match(/^(mowel_(?:live|test)_)(.{4}).*(.{4})$/)
+  if (!match) return '****'
+  return `${match[1]}${match[2]}****...**${match[3]}`
 }
 
 /**
@@ -35,14 +38,13 @@ export async function createApiKey(input: {
   quotaLimit?: number | null
   canQueryUserQuota?: boolean
 }) {
-  const { key, prefix } = generateApiKey(input.mode)
+  const key = generateApiKey(input.mode)
   
   return await prisma.apiKey.create({
     data: {
       userId: input.userId,
       name: input.name,
       key,
-      keyPrefix: prefix,
       isActive: true,
       expiresAt: input.expiresAt === null ? null : input.expiresAt,
       packageId: input.packageId,
@@ -71,7 +73,7 @@ export async function createApiKeysBulk(input: {
   const keys = []
   
   for (let i = 0; i < input.quantity; i++) {
-    const { key, prefix } = generateApiKey(input.mode)
+    const key = generateApiKey(input.mode)
     
     // Add random suffix if quantity > 1
     const name = input.quantity > 1 
@@ -82,7 +84,6 @@ export async function createApiKeysBulk(input: {
       userId: input.userId,
       name,
       key,
-      keyPrefix: prefix,
       isActive: true,
       expiresAt: input.expiresAt === null ? null : input.expiresAt,
       packageId: input.packageId,
