@@ -2,15 +2,15 @@
  * Seed Models Data
  * This module is imported by seed.ts (not meant to run standalone)
  */
-import { PrismaClient, Provider } from '@prisma/client'
+import { PrismaClient } from '@prisma/client'
 
 const MODELS = [
-  // OpenAI
+  // OpenAI Models
   {
     name: 'gpt-4o',
     displayName: 'GPT-4 Omni',
-    provider: 'OpenAI',
-    category: ['text', 'image'], // Multimodal: text + vision
+    providerSlug: 'openai', // Will be resolved to providerId
+    category: ['text', 'image'],
     description: 'Latest GPT-4 model with vision and multimodal capabilities',
     openRouterModelName: 'openai/gpt-4o',
     inputPrice: 2500,
@@ -26,8 +26,8 @@ const MODELS = [
   {
     name: 'gpt-4o-mini',
     displayName: 'GPT-4 Omni Mini',
-    provider: 'OpenAI',
-    category: ['text', 'image'], // Multimodal: text + vision
+    providerSlug: 'openai',
+    category: ['text', 'image'],
     description: 'Affordable and fast GPT-4 variant',
     openRouterModelName: 'openai/gpt-4o-mini',
     inputPrice: 150,
@@ -40,12 +40,30 @@ const MODELS = [
     isActive: true,
     isAvailable: true,
   },
-  // Anthropic (Updated to latest versions)
+  {
+    name: 'dall-e-3',
+    displayName: 'DALL-E 3',
+    providerSlug: 'openai',
+    category: ['image'],
+    description: 'Latest image generation model from OpenAI',
+    openRouterModelName: 'openai/dall-e-3',
+    inputPrice: 40000,
+    outputPrice: 0,
+    contextWindow: null,
+    maxOutput: null,
+    supportsVision: false,
+    supportsFunction: false,
+    supportsStreaming: false,
+    isActive: true,
+    isAvailable: true,
+  },
+  
+  // Anthropic Models
   {
     name: 'claude-sonnet-4',
     displayName: 'Claude Sonnet 4',
-    provider: 'Anthropic',
-    category: ['text', 'image'], // Multimodal: text + vision
+    providerSlug: 'anthropic',
+    category: ['text', 'image'],
     description: 'Latest Claude model - balanced performance and cost',
     openRouterModelName: 'anthropic/claude-sonnet-4',
     inputPrice: 3000,
@@ -61,8 +79,8 @@ const MODELS = [
   {
     name: 'claude-haiku-4.5',
     displayName: 'Claude Haiku 4.5',
-    provider: 'Anthropic',
-    category: ['text', 'image'], // Multimodal: text + vision
+    providerSlug: 'anthropic',
+    category: ['text', 'image'],
     description: 'Fast and cost-effective Claude model',
     openRouterModelName: 'anthropic/claude-haiku-4.5',
     inputPrice: 250,
@@ -78,8 +96,8 @@ const MODELS = [
   {
     name: 'claude-opus-4',
     displayName: 'Claude Opus 4',
-    provider: 'Anthropic',
-    category: ['text', 'image'], // Multimodal: text + vision
+    providerSlug: 'anthropic',
+    category: ['text', 'image'],
     description: 'Most powerful Claude model for complex tasks',
     openRouterModelName: 'anthropic/claude-opus-4',
     inputPrice: 15000,
@@ -92,12 +110,13 @@ const MODELS = [
     isActive: true,
     isAvailable: true,
   },
-  // Google
+  
+  // Google Models
   {
     name: 'gemini-flash-1.5',
     displayName: 'Gemini 1.5 Flash',
-    provider: 'Google',
-    category: ['text', 'image', 'audio', 'video'], // Fully multimodal
+    providerSlug: 'google',
+    category: ['text', 'image', 'audio', 'video'],
     description: 'Fast and efficient for high-volume tasks',
     openRouterModelName: 'google/gemini-flash-1.5',
     inputPrice: 75,
@@ -113,8 +132,8 @@ const MODELS = [
   {
     name: 'gemini-pro-1.5',
     displayName: 'Gemini 1.5 Pro',
-    provider: 'Google',
-    category: ['text', 'image', 'audio', 'video'], // Fully multimodal
+    providerSlug: 'google',
+    category: ['text', 'image', 'audio', 'video'],
     description: 'Google\'s most capable model with long context',
     openRouterModelName: 'google/gemini-pro-1.5',
     inputPrice: 1250,
@@ -127,12 +146,13 @@ const MODELS = [
     isActive: true,
     isAvailable: true,
   },
-  // DeepSeek
+  
+  // DeepSeek Models
   {
     name: 'deepseek-chat',
     displayName: 'DeepSeek Chat',
-    provider: 'DeepSeek',
-    category: ['text'], // Text only
+    providerSlug: 'deepseek',
+    category: ['text'],
     description: 'High performance at low cost',
     openRouterModelName: 'deepseek/deepseek-chat-v2.5',
     inputPrice: 140,
@@ -144,61 +164,48 @@ const MODELS = [
     isActive: true,
     isAvailable: true,
   },
-  // Image Generation
-  {
-    name: 'dall-e-3',
-    displayName: 'DALL-E 3',
-    provider: 'OpenAI',
-    category: ['image'], // Image generation only
-    description: 'Latest image generation model from OpenAI',
-    openRouterModelName: 'openai/dall-e-3',
-    inputPrice: 40000,
-    outputPrice: 0,
-    contextWindow: null,
-    maxOutput: null,
-    supportsVision: false,
-    supportsFunction: false,
-    supportsStreaming: false,
-    isActive: true,
-    isAvailable: true,
-  },
 ]
 
-export async function seedModels(prisma: PrismaClient, providerMap?: Map<string, Provider>) {
+export async function seedModels(prisma: PrismaClient) {
   console.log('📦 Seeding models...')
+  
+  // Get all providers first to map slug to id
+  const providers = await prisma.provider.findMany()
+  const providerMap = new Map(providers.map(p => [p.slug, p.id]))
   
   let created = 0
   let updated = 0
   
-  for (const { provider: providerName, ...modelData } of MODELS) {
-    const provider =
-      providerMap?.get(providerName) ??
-      (await prisma.provider.findUnique({
-        where: { name: providerName },
-      }))
-
-    if (!provider) {
-      throw new Error(`Provider "${providerName}" not found for model "${modelData.name}"`)
+  for (const modelData of MODELS) {
+    const { providerSlug, ...modelFields } = modelData
+    
+    // Get provider ID from slug
+    const providerId = providerMap.get(providerSlug)
+    
+    if (!providerId) {
+      console.warn(`   ⚠️  Provider '${providerSlug}' not found, skipping model '${modelData.name}'`)
+      continue
     }
-
+    
     const existing = await prisma.model.findUnique({
-      where: { name: modelData.name },
+      where: { name: modelFields.name },
     })
-
-    const data = {
-      ...modelData,
-      providerId: provider.id,
-    }
     
     if (existing) {
       await prisma.model.update({
-        where: { name: modelData.name },
-        data,
+        where: { name: modelFields.name },
+        data: {
+          ...modelFields,
+          providerId,
+        },
       })
       updated++
     } else {
       await prisma.model.create({
-        data,
+        data: {
+          ...modelFields,
+          providerId,
+        },
       })
       created++
     }
