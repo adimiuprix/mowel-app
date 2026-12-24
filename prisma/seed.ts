@@ -9,6 +9,7 @@ import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { Pool } from 'pg'
 import { seedUsers } from './seed-users'
+import { seedProviders } from './seed-providers'
 import { seedModels } from './seed-models'
 import { seedTokenPackages } from './seed-token-packages'
 
@@ -28,6 +29,9 @@ async function main() {
     // Seed users
     const users = await seedUsers(prisma)
     
+    // Seed providers (must come before models)
+    const providers = await seedProviders(prisma)
+    
     // Seed models
     const models = await seedModels(prisma)
     
@@ -39,6 +43,7 @@ async function main() {
     console.log('')
     console.log('Summary:')
     console.log(`   Users: ${users.length}`)
+    console.log(`   Providers: ${providers.length}`)
     console.log(`   Models: ${models.total} (${models.created} created, ${models.updated} updated)`)
     console.log(`   Token Packages: ${packages.length}`)
   } catch (error) {

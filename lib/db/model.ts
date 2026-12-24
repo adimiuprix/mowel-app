@@ -14,8 +14,11 @@ export async function getAvailableModels() {
       isActive: true,
       isAvailable: true,
     },
+    include: {
+      provider: true,
+    },
     orderBy: [
-      { provider: 'asc' },
+      { provider: { name: 'asc' } },
       { displayName: 'asc' },
     ],
   })
@@ -27,6 +30,9 @@ export async function getAvailableModels() {
 export async function getModelByName(name: string) {
   return await prisma.model.findUnique({
     where: { name },
+    include: {
+      provider: true,
+    },
   })
 }
 
@@ -36,18 +42,29 @@ export async function getModelByName(name: string) {
 export async function getModelById(id: string) {
   return await prisma.model.findUnique({
     where: { id },
+    include: {
+      provider: true,
+    },
   })
 }
 
 /**
- * Get models by provider
+ * Get models by provider name or slug
  */
 export async function getModelsByProvider(provider: string) {
   return await prisma.model.findMany({
     where: {
-      provider,
+      provider: {
+        OR: [
+          { slug: provider.toLowerCase() },
+          { name: { equals: provider, mode: 'insensitive' } },
+        ],
+      },
       isActive: true,
       isAvailable: true,
+    },
+    include: {
+      provider: true,
     },
     orderBy: { displayName: 'asc' },
   })
@@ -59,9 +76,14 @@ export async function getModelsByProvider(provider: string) {
 export async function getModelsByCategory(category: string) {
   return await prisma.model.findMany({
     where: {
-      category,
+      category: {
+        has: category,
+      },
       isActive: true,
       isAvailable: true,
+    },
+    include: {
+      provider: true,
     },
     orderBy: { displayName: 'asc' },
   })
@@ -101,8 +123,11 @@ export function estimateCost(model: { inputPrice: number; outputPrice: number },
  */
 export async function getAllModels() {
   return await prisma.model.findMany({
+    include: {
+      provider: true,
+    },
     orderBy: [
-      { provider: 'asc' },
+      { provider: { name: 'asc' } },
       { displayName: 'asc' },
     ],
   })

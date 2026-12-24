@@ -234,6 +234,11 @@ export async function getModelUsageBreakdown(userId: string, options?: {
   const modelIds = breakdown.map(b => b.modelId)
   const models = await prisma.model.findMany({
     where: { id: { in: modelIds } },
+    include: {
+      provider: {
+        select: { name: true },
+      },
+    },
   })
   
   return breakdown.map(b => {
@@ -241,7 +246,7 @@ export async function getModelUsageBreakdown(userId: string, options?: {
     return {
       modelId: b.modelId,
       modelName: model?.displayName || 'Unknown',
-      modelProvider: model?.provider || 'Unknown',
+      modelProvider: model?.provider?.name || 'Unknown',
       requestCount: b._count,
       totalTokens: b._sum.totalTokens || 0,
       totalCostIdr: b._sum.totalCostIdr || 0,

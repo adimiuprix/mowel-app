@@ -80,8 +80,9 @@ model Model {
   id          String   @id @default(cuid())
   name        String   @unique // e.g., "gpt-4", "claude-3-opus" - Our internal name
   displayName String   // e.g., "GPT-4 Turbo", "Claude 3 Opus"
-  provider    String   // e.g., "openai", "anthropic", "google"
-  category    String   // e.g., "text", "image", "audio", "video"
+  providerId  Int      // Foreign key to Provider table
+  provider    Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  category    String[]  // e.g., ["text", "image"], supports multiple categories
   description String?
   
   // OpenRouter Integration
@@ -111,7 +112,7 @@ model Model {
   // Relations
   usageLogs   UsageLog[]
 
-  @@index([provider])
+  @@index([providerId])
   @@index([category])
   @@index([isActive, isAvailable])
   @@map("model")
@@ -324,4 +325,34 @@ model UserTokenPackage {
   @@index([status])
   @@index([expiresAt])
   @@map("user_token_package")
+}
+
+model Provider {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique              // e.g., "OpenAI", "Anthropic"
+  displayName String                        // e.g., "OpenAI", "Anthropic Claude"
+  slug        String   @unique              // e.g., "openai", "anthropic"
+  description String?                       // Provider description
+  
+  // Company Info
+  website     String?                       // e.g., "https://openai.com"
+  logoUrl     String?                       // Provider logo URL
+  
+  // Integration
+  apiBaseUrl  String?                       // Base API URL if direct integration
+  
+  // Status
+  isActive    Boolean  @default(true)       // Provider is active
+  isAvailable Boolean  @default(true)       // Provider is currently available
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  models      Model[]                       // One provider has many models
+  
+  @@index([slug])
+  @@index([isActive, isAvailable])
+  @@map("provider")
 }

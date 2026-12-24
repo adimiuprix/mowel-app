@@ -13,11 +13,22 @@ export async function GET() {
       where: {
         isActive: true,
         isAvailable: true,
+        provider: {
+          isActive: true,
+          isAvailable: true,
+        },
       },
       select: {
         name: true,
         displayName: true,
-        provider: true,
+        provider: {
+          select: {
+            id: true,
+            name: true,
+            displayName: true,
+            slug: true,
+          },
+        },
         category: true,
         description: true,
         inputPrice: true,
@@ -29,14 +40,21 @@ export async function GET() {
         supportsStreaming: true,
       },
       orderBy: [
-        { provider: 'asc' },
+        { provider: { name: 'asc' } },
         { name: 'asc' },
       ],
     });
 
+    const data = models.map(({ provider, ...rest }) => ({
+      ...rest,
+      provider: provider.name,
+      providerSlug: provider.slug,
+      providerDisplayName: provider.displayName,
+    }));
+
     return NextResponse.json({
       object: "list",
-      data: models,
+      data,
     });
   } catch (error) {
     console.error("Error fetching models:", error);

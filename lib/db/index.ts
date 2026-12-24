@@ -6,5 +6,6 @@
 export * from './api-key'
 export * from './transaction'
 export * from './usage-log'
+export * from './provider'
 export * from './model'
 export * from './token-package'
