@@ -1,6 +1,10 @@
-import { prisma } from "../lib/prisma";
+/**
+ * Seed Providers Data
+ * This module is imported by seed.ts (not meant to run standalone)
+ */
+import { PrismaClient } from "@prisma/client";
 
-export async function seedProviders() {
+export async function seedProviders(prisma: PrismaClient) {
   console.log("🌱 Seeding providers...");
 
   const providers = [
@@ -62,16 +66,4 @@ export async function seedProviders() {
   console.log(`✅ Seeded ${count} providers`);
 
   return { count };
-}
-
-// Allow standalone execution
-if (require.main === module) {
-  seedProviders()
-    .catch((e) => {
-      console.error(e);
-      process.exit(1);
-    })
-    .finally(async () => {
-      await prisma.$disconnect();
-    });
 }

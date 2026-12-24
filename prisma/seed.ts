@@ -43,7 +43,7 @@ async function main() {
     console.log('')
     console.log('Summary:')
     console.log(`   Users: ${users.length}`)
-    console.log(`   Providers: ${providers.length}`)
+    console.log(`   Providers: ${providers.count}`)
     console.log(`   Models: ${models.total} (${models.created} created, ${models.updated} updated)`)
     console.log(`   Token Packages: ${packages.length}`)
   } catch (error) {

@@ -1,81 +1,64 @@
-/**
- * Debug endpoint to check database state
- */
-
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url)
-  const userId = searchParams.get('userId')
-
-  if (!userId) {
-    return NextResponse.json(
-      { success: false, error: 'userId required' },
-      { status: 400 }
-    )
-  }
-
+export async function GET() {
   try {
-    // Get all packages for user
+    const userId = "1" // temp user as string
+
+    // Fetch packages
     const packages = await prisma.userTokenPackage.findMany({
       where: { userId },
-      include: { package: true },
+      include: {
+        package: true,
+      },
       orderBy: { purchasedAt: 'desc' },
     })
 
     const now = new Date()
-    
-    // Detailed debug info
-    const debug = {
-      currentTime: now.toISOString(),
-      currentTimeMs: now.getTime(),
-      userId,
-      totalPackages: packages.length,
-      packages: packages.map(p => ({
-        id: p.id,
-        packageName: p.package.name,
-        status: p.status,
-        lockStatus: p.lockStatus,
-        paymentStatus: p.paymentStatus,
-        tokensRemaining: p.tokensRemaining,
-        tokensUsed: p.tokensUsed,
-        purchasedAt: p.purchasedAt.toISOString(),
-        expiresAt: p.expiresAt.toISOString(),
-        expiresAtMs: p.expiresAt.getTime(),
-        isExpired: p.expiresAt <= now,
-        timeUntilExpiry: p.expiresAt.getTime() - now.getTime(),
-        isActive: p.status === 'active',
-        shouldCount: p.status === 'active' && p.expiresAt > now,
-      })),
-    }
-    
-    // Calculate totals
+
+    // Calculate totals first
     const activePackages = packages.filter(p => 
-      p.status === 'active' && p.expiresAt > now
+      p.status === 'active' && p.expiresAt && p.expiresAt > now
     )
-    
+
     const totalActiveTokens = activePackages.reduce(
       (sum, p) => sum + p.tokensRemaining, 
       0
     )
-    
+
+    const totalValue = activePackages.reduce(
+      (sum, p) => sum + p.package.priceIdr, 
+      0
+    )
+
     return NextResponse.json({
-      success: true,
-      debug,
-      summary: {
-        totalPackages: packages.length,
-        activePackages: activePackages.length,
-        totalActiveTokens,
-      },
+      userId,
+      count: packages.length,
+      activeCount: activePackages.length,
+      totalActiveTokens,
+      totalValue,
+      packages: packages.map(p => ({
+        id: p.id,
+        packageId: p.packageId,
+        packageName: p.package.name,
+        tokensTotal: p.package.tokenCount,
+        status: p.status,
+        paymentStatus: p.paymentStatus,
+        tokensRemaining: p.tokensRemaining,
+        tokensUsed: p.tokensUsed,
+        purchasedAt: p.purchasedAt.toISOString(),
+        expiresAt: p.expiresAt?.toISOString() ?? null,
+        expiresAtMs: p.expiresAt?.getTime() ?? null,
+        isExpired: p.expiresAt ? p.expiresAt <= now : false,
+        timeUntilExpiry: p.expiresAt ? p.expiresAt.getTime() - now.getTime() : null,
+        isActive: p.status === 'active',
+        shouldCount: p.status === 'active' && p.expiresAt ? p.expiresAt > now : false,
+      })),
     })
   } catch (error) {
-    console.error('[Debug] Error:', error)
+    console.error('Debug error:', error)
     return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Debug failed',
-      },
+      { error: 'Failed to fetch packages' },
       { status: 500 }
     )
   }
