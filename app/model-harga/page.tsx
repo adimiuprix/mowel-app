@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -12,19 +13,114 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useMowel } from "@/context/MowelContext";
-import { AI_MODELS, formatCurrency, IDR_PER_USD } from "@/lib/mowel-data";
+import { formatCurrency, IDR_PER_USD } from "@/lib/mowel-data";
+
+interface ModelRow {
+  id: string;
+  name: string;
+  provider: string;
+  providerSlug?: string;
+  badgeChar: string;
+  badgeColor: string;
+  logoUrl?: string | null;
+  contextWindow: string;
+  maxOutput: string;
+  inputs: string[];
+  inputIdrPerMillion: number;
+  outputIdrPerMillion: number;
+}
+
+
+const CATEGORY_LABEL: Record<string, string> = {
+  text: "Teks",
+  image: "Gambar",
+  audio: "Audio",
+  video: "Video",
+  document: "Dokumen",
+};
+
+function formatTokens(value: number | null | undefined): string {
+  if (!value) return "-";
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(0)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
+  return String(value);
+}
 
 export default function ModelHargaPage() {
   const { currency, setCurrency } = useMowel();
+
+  const [models, setModels] = useState<ModelRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [inputRateIdr, setInputRateIdr] = useState<number>(48000);
   const [outputRateIdr, setOutputRateIdr] = useState<number>(240000);
   const [inputMillions, setInputMillions] = useState<number>(1);
   const [outputMillions, setOutputMillions] = useState<number>(0.3);
 
-  const inputCostIdr = inputRateIdr * inputMillions;
-  const outputCostIdr = outputRateIdr * outputMillions;
+  // Calculate costs (consistent with backend: Math.round per token units)
+  const inputCostIdr = Math.round(inputRateIdr * inputMillions);
+  const outputCostIdr = Math.round(outputRateIdr * outputMillions);
   const totalCostIdr = inputCostIdr + outputCostIdr;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchModels() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const res = await fetch("/api/v1/models", { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error("Gagal memuat daftar model dari server");
+        }
+
+        const json = await res.json();
+        const data = json.data ?? [];
+        const rows: ModelRow[] = data.map((m: any) => {
+          return {
+            id: m.name,
+            name: m.displayName || m.name,
+            provider: m.provider,
+            providerSlug: m.providerSlug,
+            badgeChar: m.provider?.slice(0, 1).toUpperCase() ?? "?",
+            badgeColor: "#8E9585",
+            logoUrl: m.providerLogoUrl ?? null,
+            contextWindow: formatTokens(m.contextWindow),
+            maxOutput: formatTokens(m.maxOutput),
+            inputs: (m.category ?? []).map((c: string) =>
+              CATEGORY_LABEL[c] ?? c
+            ),
+            inputIdrPerMillion: Number(m.inputPrice ?? 0),
+            outputIdrPerMillion: Number(m.outputPrice ?? 0),
+          };
+        });
+
+        if (!cancelled) {
+          setModels(rows);
+          if (rows.length > 0) {
+            setInputRateIdr(rows[0].inputIdrPerMillion);
+            setOutputRateIdr(rows[0].outputIdrPerMillion);
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? err.message : "Terjadi kesalahan saat memuat model"
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    fetchModels();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const displayInputRate =
     currency === "IDR"
@@ -92,7 +188,7 @@ export default function ModelHargaPage() {
                 </div>
 
                 <Link
-                  href="/deposit"
+                  href="/user/credits"
                   className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-full bg-[#C5F154] text-[#0B0D09] hover:bg-[#d3f774] transition-colors"
                 >
                   <span>Isi saldo PAYG</span>
@@ -187,60 +283,92 @@ export default function ModelHargaPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] text-xs">
-                  {AI_MODELS.map((model) => (
-                    <tr
-                      key={model.id}
-                      onClick={() => {
-                        setInputRateIdr(model.inputIdrPerMillion);
-                        setOutputRateIdr(model.outputIdrPerMillion);
-                      }}
-                      className="hover:bg-white/[0.03] transition-colors cursor-pointer"
-                    >
-                      <td className="py-4 px-5">
-                        <div className="flex items-center gap-3">
-                          <span
-                            className="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-extrabold text-[#0B0D09] shrink-0"
-                            style={{ backgroundColor: model.badgeColor }}
-                          >
-                            {model.badgeChar}
-                          </span>
-                          <div>
-                            <p className="font-bold text-white">{model.name}</p>
-                            <p
-                              className="font-mono text-[11px]"
-                              style={{ color: model.badgeColor }}
-                            >
-                              {model.id}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-4 px-4">
-                        <div className="flex flex-wrap gap-1.5 max-w-[200px]">
-                          {model.inputs.map((inp) => (
-                            <span
-                              key={inp}
-                              className="px-2 py-0.5 rounded border border-white/[0.08] bg-[#0B0D09] text-[10px] text-[#C6CEC0]"
-                            >
-                              {inp}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="py-4 px-4 text-right font-mono tabular-nums text-[#D8DFD0]">
-                        {model.contextWindow}
-                      </td>
-                      <td className="py-4 px-4 text-right font-mono tabular-nums text-[#D8DFD0]">
-                        {model.maxOutput}
-                      </td>
-                      <td className="py-4 px-4 text-right font-semibold tabular-nums text-white">
-                        {formatCurrency(model.inputIdrPerMillion, currency)}
-                      </td>
-                      <td className="py-4 px-5 text-right font-semibold tabular-nums text-white">
-                        {formatCurrency(model.outputIdrPerMillion, currency)}
+                  {loading ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-[#8E9585]">
+                        Memuat daftar model...
                       </td>
                     </tr>
-                  ))}
+                  ) : error ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-[#fb7185]">
+                        {error}
+                      </td>
+                    </tr>
+                  ) : models.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-[#8E9585]">
+                        Tidak ada model tersedia saat ini.
+                      </td>
+                    </tr>
+                  ) : (
+                    models.map((model) => (
+                      <tr
+                        key={model.id}
+                        onClick={() => {
+                          setInputRateIdr(model.inputIdrPerMillion);
+                          setOutputRateIdr(model.outputIdrPerMillion);
+                        }}
+                        className="hover:bg-white/[0.03] transition-colors cursor-pointer"
+                      >
+                        <td className="py-4 px-5">
+                          <div className="flex items-center gap-3">
+                            {model.logoUrl ? (
+                              <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-white/5 overflow-hidden">
+                                <Image
+                                  src={model.logoUrl}
+                                  alt={model.provider}
+                                  width={28}
+                                  height={28}
+                                  className="w-full h-full object-contain p-0.5"
+                                />
+                              </div>
+                            ) : (
+                              <span
+                                className="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-extrabold text-[#0B0D09] shrink-0"
+                                style={{ backgroundColor: model.badgeColor }}
+                              >
+                                {model.badgeChar}
+                              </span>
+                            )}
+                            <div>
+                              <p className="font-bold text-white">{model.name}</p>
+                              <p
+                                className="font-mono text-[11px]"
+                                style={{ color: model.badgeColor }}
+                              >
+                                {model.id}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-4 px-4">
+                          <div className="flex flex-wrap gap-1.5 max-w-[200px]">
+                            {model.inputs.map((inp) => (
+                              <span
+                                key={inp}
+                                className="px-2 py-0.5 rounded border border-white/[0.08] bg-[#0B0D09] text-[10px] text-[#C6CEC0]"
+                              >
+                                {inp}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="py-4 px-4 text-right font-mono tabular-nums text-[#D8DFD0]">
+                          {model.contextWindow}
+                        </td>
+                        <td className="py-4 px-4 text-right font-mono tabular-nums text-[#D8DFD0]">
+                          {model.maxOutput}
+                        </td>
+                        <td className="py-4 px-4 text-right font-semibold tabular-nums text-white">
+                          {formatCurrency(model.inputIdrPerMillion, currency)}
+                        </td>
+                        <td className="py-4 px-5 text-right font-semibold tabular-nums text-white">
+                          {formatCurrency(model.outputIdrPerMillion, currency)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -374,7 +502,7 @@ export default function ModelHargaPage() {
               </div>
 
               <Link
-                href="/deposit"
+                href="/user/credits"
                 className="w-full inline-flex items-center justify-center gap-2 py-3 text-xs font-semibold rounded-full bg-[#C5F154] text-[#0B0D09] hover:bg-[#d3f774] transition-colors"
               >
                 <span>Isi saldo PAYG</span>

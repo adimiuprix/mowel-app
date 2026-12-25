@@ -27,6 +27,7 @@ export async function GET() {
             name: true,
             displayName: true,
             slug: true,
+            logoUrl: true,
           },
         },
         category: true,
@@ -50,6 +51,7 @@ export async function GET() {
       provider: provider.name,
       providerSlug: provider.slug,
       providerDisplayName: provider.displayName,
+      providerLogoUrl: provider.logoUrl, // Add logoUrl to response
     }));
 
     return NextResponse.json({
