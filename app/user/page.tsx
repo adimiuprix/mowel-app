@@ -209,7 +209,7 @@ export default function UserDashboardPage() {
           Math.round((totalActiveTokens / totalPurchasedTokens) * 100)
         )
       : 0;
-  const remainingTokenLabel = formatTokenCount(totalActiveTokens);
+  const remainingTokenLabel = totalActiveTokens;
   const expiresAtLabel = formatExpiryDate(stats?.balance.expiresAt ?? null);
 
   const registeredKeysCount = stats?.apiKeys.total ?? 0;

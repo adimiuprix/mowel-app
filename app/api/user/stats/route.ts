@@ -29,13 +29,12 @@ export async function GET(request: NextRequest) {
         where: { id: userId },
         select: { id: true, email: true, name: true, createdAt: true },
       }),
-
+      // Active token packages (status = active)
       // Active token packages (not expired, still active)
       prisma.userTokenPackage.findMany({
         where: {
           userId,
           status: 'active',
-          expiresAt: { gt: now },
         },
         select: {
           id: true,

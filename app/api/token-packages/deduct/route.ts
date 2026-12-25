@@ -2,7 +2,6 @@
  * Deduct tokens from user's active packages
  * This simulates API usage that consumes tokens
  */
-
 import { NextRequest, NextResponse } from 'next/server'
 import { deductTokensMultiPackage } from '@/lib/db/token-package'
 
@@ -29,25 +28,13 @@ export async function POST(request: NextRequest) {
 
     const result = await deductTokensMultiPackage(userId, tokens)
 
-    if (!result.success) {
-      console.log('[Deduct] Insufficient balance')
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Insufficient token balance',
-          remainingToDeduct: result.remainingToDeduct,
-        },
-        { status: 400 }
-      )
-    }
-
-    console.log('[Deduct] Success:', result.deductedPackages)
+    console.log('[Deduct] Success:', result)
 
     return NextResponse.json({
       success: true,
       data: {
-        tokensDeducted: tokens,
-        packagesAffected: result.deductedPackages,
+        tokensDeducted: result.tokensDeducted,
+        packagesAffected: result.packagesAffected,
       },
     })
   } catch (error) {
