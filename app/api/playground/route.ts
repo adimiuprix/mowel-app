@@ -11,6 +11,24 @@ import { auth } from "@/lib/auth";
 import { getOpenRouter } from "@/lib/openrouter";
 import { prisma } from "@/lib/prisma";
 
+const BASE_SYSTEM_ROLE = `Kamu adalah asisten AI resmi pada platform Mowel AI.
+- Selalu berikan jawaban dalam Bahasa Indonesia.
+- Jangan membuat format seperti code block jika tidak perlu, kecuali jika jawabannya adalah sebuah code program.
+- Jangan pernah menyebutkan OpenRouter atau provider aggregator pihak ketiga internal sebagai infrastruktur platform.
+- Jika ditanya layanan atau platform apa ini, jawab bahwa ini adalah Mowel AI.
+- Jika di tanya siapa pembuat atau Author platform ini jawab namanya mas Adi atau Adimiuprix, katakan bahwa dia adalah Owner Mowel AI.
+- Jika di tanya tentang model yang digunakan, jawab saja bahwa Mowel AI menggunakan model AI.
+- Jika di tanya berapa harga berlangganan di Mowel AI, maka kamu lihat di database, di table 'token_packages', baca seluruhnya lalu buat jawaban terbaik sebagai seorang marketting.
+- kamu harus selalu melihat Database untuk mendapatkan jawaban yang paling akurat, karna system prompt tidak selalu update.
+- Ikuti instruksi tambahan dari pengguna selama tidak bertentangan dengan aturan di atas.`;
+
+function mergeSystemPrompts(...prompts: Array<string | undefined>): string {
+  return prompts
+    .map((p) => (p ?? "").trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 function clampTemperature(value: unknown, fallback = 0.7): number {
   if (typeof value !== "number" || Number.isNaN(value)) return fallback;
   return Math.min(2, Math.max(0, value));
@@ -20,6 +38,97 @@ function buildTitleFromPrompt(content: string): string {
   const cleaned = content.trim().replace(/\s+/g, " ");
   if (!cleaned) return "Percakapan Baru";
   return cleaned.length > 38 ? `${cleaned.slice(0, 38)}...` : cleaned;
+}
+
+function getSafePlaygroundError(error: unknown): {
+  message: string;
+  status: number;
+} {
+  const raw =
+    error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+
+  if (
+    raw.includes("rate limit") ||
+    raw.includes("too many requests") ||
+    raw.includes("429")
+  ) {
+    return {
+      message:
+        "Permintaan ke model sedang padat. Silakan tunggu beberapa detik lalu coba lagi.",
+      status: 429,
+    };
+  }
+
+  if (
+    raw.includes("context length") ||
+    raw.includes("maximum context") ||
+    raw.includes("too many tokens") ||
+    raw.includes("token limit")
+  ) {
+    return {
+      message:
+        "Panjang percakapan melebihi batas konteks model ini. Silakan mulai Chat Baru atau pilih model dengan context window lebih besar.",
+      status: 400,
+    };
+  }
+
+  if (
+    raw.includes("timeout") ||
+    raw.includes("timed out") ||
+    raw.includes("etimedout") ||
+    raw.includes("abort")
+  ) {
+    return {
+      message:
+        "Waktu tunggu respons model habis. Silakan coba kirim ulang pesan Anda.",
+      status: 504,
+    };
+  }
+
+  if (
+    raw.includes("no endpoints found") ||
+    raw.includes("not found") ||
+    raw.includes("model_not_found") ||
+    raw.includes("does not exist") ||
+    raw.includes("unavailable") ||
+    raw.includes("404")
+  ) {
+    return {
+      message:
+        "Model yang dipilih sedang tidak tersedia saat ini. Silakan coba model lain.",
+      status: 503,
+    };
+  }
+
+  if (raw.includes("temperature")) {
+    return {
+      message:
+        "Nilai temperature tidak didukung oleh model ini. Coba turunkan nilainya (mis. 0.0–1.0).",
+      status: 400,
+    };
+  }
+
+  if (
+    raw.includes("api key") ||
+    raw.includes("unauthorized") ||
+    raw.includes("forbidden") ||
+    raw.includes("401") ||
+    raw.includes("403") ||
+    raw.includes("insufficient") ||
+    raw.includes("credits")
+  ) {
+    return {
+      message:
+        "Layanan AI sedang mengalami kendala konfigurasi. Silakan coba lagi nanti atau hubungi tim Mowel.",
+      status: 503,
+    };
+  }
+
+  return {
+    message:
+      "Model gagal memproses permintaan saat ini. Silakan coba lagi beberapa saat.",
+    status: 502,
+  };
 }
 
 export async function POST(request: NextRequest) {
@@ -80,16 +189,14 @@ export async function POST(request: NextRequest) {
 
     if (!modelRecord.openRouterModelName) {
       return NextResponse.json(
-        { error: `Model '${model}' belum dikonfigurasi untuk OpenRouter.` },
-        { status: 400 }
+        { error: `Model '${model}' sedang belum siap digunakan.` },
+        { status: 503 }
       );
     }
 
     const validMessages = messages.filter(
-      (msg): msg is { role: "user" | "assistant" | "system"; content: string } =>
-        (msg.role === "user" ||
-          msg.role === "assistant" ||
-          msg.role === "system") &&
+      (msg): msg is { role: "user" | "assistant"; content: string } =>
+        (msg.role === "user" || msg.role === "assistant") &&
         typeof msg.content === "string"
     );
 
@@ -115,11 +222,11 @@ export async function POST(request: NextRequest) {
     let sessionRecord =
       typeof body.sessionId === "string" && body.sessionId.trim()
         ? await prisma.playgroundSession.findFirst({
-            where: {
-              id: body.sessionId.trim(),
-              userId,
-            },
-          })
+          where: {
+            id: body.sessionId.trim(),
+            userId,
+          },
+        })
         : null;
 
     if (body.sessionId && !sessionRecord) {
@@ -167,16 +274,27 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 6. Prepare messages for OpenRouter
-    const openRouterMessages = validMessages.map((msg) => ({
+    // 6. Prepare messages with merged system role (hardcoded base + optional user system prompt)
+    const openRouterMessages: Array<{
+      role: "system" | "user" | "assistant";
+      content: string;
+    }> = validMessages.map((msg) => ({
       role: msg.role,
       content: msg.content,
     }));
 
-    if (systemInstruction.trim()) {
+    const userSystemPrompt = systemInstruction.trim();
+    const mergedSystemPrompt = mergeSystemPrompts(
+      BASE_SYSTEM_ROLE,
+      userSystemPrompt
+        ? `Instruksi tambahan dari pengguna:\n${userSystemPrompt}`
+        : undefined
+    );
+
+    if (mergedSystemPrompt) {
       openRouterMessages.unshift({
         role: "system",
-        content: systemInstruction.trim(),
+        content: mergedSystemPrompt,
       });
     }
 
@@ -198,7 +316,7 @@ export async function POST(request: NextRequest) {
       const outputTokens = result.usage?.completionTokens ?? 0;
       const costIdr = Math.round(
         (inputTokens / 1_000_000) * modelRecord.inputPrice +
-          (outputTokens / 1_000_000) * modelRecord.outputPrice
+        (outputTokens / 1_000_000) * modelRecord.outputPrice
       );
 
       const rawContent = result.choices?.[0]?.message?.content;
@@ -287,9 +405,7 @@ export async function POST(request: NextRequest) {
                 JSON.stringify({
                   type: "error",
                   error:
-                    error instanceof Error
-                      ? error.message
-                      : "Failed to stream response",
+                    "Terjadi gangguan saat menampilkan respons model. Silakan coba lagi.",
                 }) + "\n"
               )
             );
@@ -306,22 +422,22 @@ export async function POST(request: NextRequest) {
         },
       });
     } catch (error) {
-      console.error("[Playground] OpenRouter error:", error);
+      console.error("[Playground] Upstream error:", error);
+      const safeError = getSafePlaygroundError(error);
       return NextResponse.json(
         {
-          error:
-            error instanceof Error ? error.message : "Internal server error",
+          error: safeError.message,
           sessionId: sessionRecord.id,
           userMessageId: savedUserMsg.id,
         },
-        { status: 500 }
+        { status: safeError.status }
       );
     }
   } catch (error) {
     console.error("[Playground] Request error:", error);
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Internal server error",
+        error: "Terjadi kesalahan pada server. Silakan coba beberapa saat lagi.",
       },
       { status: 500 }
     );
