@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -17,6 +17,7 @@ import {
   faUsers,
 } from "@fortawesome/free-solid-svg-icons";
 import UserShell from "@/components/UserShell";
+import { useAuth } from "@/components/AuthProvider";
 import { useMowel } from "@/context/MowelContext";
 import { formatCurrency } from "@/lib/mowel-data";
 
@@ -27,14 +28,6 @@ const BANSOS_POOL_MODELS = [
   { name: "GLM 5.3", id: "zhipu/glm-5.3", tag: "General" },
   { name: "Llama 4", id: "meta-llama/llama-4", tag: "Open Weight" },
 ];
-
-const SUPPORTED_PROVIDERS = ["OpenAI", "Anthropic"];
-
-const HOURLY_SLOTS = Array.from({ length: 24 }, (_, hour) => ({
-  hourLabel: `${String(hour).padStart(2, "0")}:00`,
-  requests: 0,
-  tokensK: 0,
-}));
 
 const SIMULATED_HOURLY_SLOTS = [
   { hourLabel: "00:00", requests: 2, tokensK: 18 },
@@ -63,33 +56,193 @@ const SIMULATED_HOURLY_SLOTS = [
   { hourLabel: "23:00", requests: 4, tokensK: 36 },
 ];
 
+const EMPTY_HOURLY_SLOTS = Array.from({ length: 24 }, (_, hour) => ({
+  hourLabel: `${String(hour).padStart(2, "0")}:00`,
+  requests: 0,
+  tokensK: 0,
+}));
+
+interface HourlySlot {
+  hourLabel: string;
+  requests: number;
+  tokensK: number;
+}
+
+interface UserStats {
+  user: {
+    id: string;
+    email: string;
+    name: string | null;
+    createdAt: string;
+  };
+  balance: {
+    totalActiveTokens: number;
+    totalTopupIdr: number;
+    expiresAt: string | null;
+  };
+  deposits: {
+    id: string;
+    amountIdr: number;
+    paymentMethod: string | null;
+    paymentStatus: string;
+    createdAt: string;
+  }[];
+  tokenPackages: {
+    count: number;
+    totalPurchasedTokens: number;
+  };
+  apiKeys: {
+    total: number;
+    active: number;
+  };
+  usage24h: {
+    totalRequests: number;
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+    totalCostIdr: number;
+    avgLatencyMs: number;
+  };
+  hourly: HourlySlot[];
+  providers: string[];
+}
+
+function formatTokenCount(tokens: number): string {
+  if (!tokens || tokens <= 0) return "0";
+  if (tokens >= 1_000_000) {
+    return `${(tokens / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  }
+  if (tokens >= 1_000) {
+    return `${(tokens / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+  }
+  return tokens.toLocaleString("id-ID");
+}
+
+function formatExpiryDate(iso: string | null): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+  return d.toISOString().slice(0, 10);
+}
+
 export default function UserDashboardPage() {
-  const { currency, balanceIdr, deposits, apiKeys } = useMowel();
+  const { user, isPending: authPending } = useAuth();
+  const { currency } = useMowel();
+
+  const [stats, setStats] = useState<UserStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const [chartMode, setChartMode] = useState<"live" | "preview">("live");
   const [hoveredHour, setHoveredHour] = useState<number | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const totalTopupIdr = useMemo(
-    () => deposits.reduce((sum, d) => sum + d.amountIdr, 0),
-    [deposits]
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (authPending || !userId) return;
+    const id = userId;
+    let cancelled = false;
+    const controller = new AbortController();
+
+    async function loadStats() {
+      try {
+        const res = await fetch(
+          `/api/user/stats?userId=${encodeURIComponent(id)}`,
+          { cache: "no-store", signal: controller.signal }
+        );
+        const json = await res.json().catch(() => null);
+        if (cancelled) return;
+
+        if (!res.ok) {
+          throw new Error(json?.error || "Gagal memuat data dashboard");
+        }
+
+        setStats(json as UserStats);
+        setError(null);
+      } catch (err) {
+        if (cancelled) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Terjadi kesalahan saat memuat data dashboard"
+        );
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadStats();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [authPending, userId, reloadTick]);
+
+  const retryFetch = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((t) => t + 1);
+  };
+
+  const simulatedTotals = useMemo(
+    () =>
+      SIMULATED_HOURLY_SLOTS.reduce(
+        (acc, slot) => ({
+          requests: acc.requests + slot.requests,
+          tokensK: acc.tokensK + slot.tokensK,
+        }),
+        { requests: 0, tokensK: 0 }
+      ),
+    []
   );
 
-  // Convert top-up into display token quota (0M when totalTopupIdr === 0)
-  const remainingTokenLabel =
-    balanceIdr <= 0
-      ? "0M"
-      : `${(balanceIdr / 20000).toFixed(1).replace(/\.0$/, "")}M`;
+  const totalTopupIdr = stats?.balance.totalTopupIdr ?? 0;
+  const totalActiveTokens = stats?.balance.totalActiveTokens ?? 0;
+  const totalPurchasedTokens = stats?.tokenPackages.totalPurchasedTokens ?? 0;
+  const quotaPercent =
+    totalPurchasedTokens > 0
+      ? Math.min(
+          100,
+          Math.round((totalActiveTokens / totalPurchasedTokens) * 100)
+        )
+      : 0;
+  const remainingTokenLabel = formatTokenCount(totalActiveTokens);
+  const expiresAtLabel = formatExpiryDate(stats?.balance.expiresAt ?? null);
 
-  const registeredKeysCount = apiKeys.length;
-  const activeKeysCount = apiKeys.filter((k) => k.active).length;
+  const registeredKeysCount = stats?.apiKeys.total ?? 0;
+  const activeKeysCount = stats?.apiKeys.active ?? 0;
+  const supportedProviders = stats?.providers?.length
+    ? stats.providers
+    : [];
 
-  const chartSeries =
-    chartMode === "live" ? HOURLY_SLOTS : SIMULATED_HOURLY_SLOTS;
+  const usage24h = stats?.usage24h;
+  const liveRequests = usage24h?.totalRequests ?? 0;
+  const liveTokens = usage24h?.totalTokens ?? 0;
+  const liveInputTokens = usage24h?.inputTokens ?? 0;
+  const liveOutputTokens = usage24h?.outputTokens ?? 0;
+  const avgLatencyMs = usage24h?.avgLatencyMs ?? 0;
+  const avgLatencyLabel =
+    avgLatencyMs > 0 ? `${(avgLatencyMs / 1000).toFixed(2)}s` : "—";
+  const avgLatencySpecLabel =
+    avgLatencyMs > 0 ? `${(avgLatencyMs / 1000).toFixed(2)} detik` : "—";
+
+  const chartSeries: HourlySlot[] =
+    chartMode === "live"
+      ? stats?.hourly?.length
+        ? stats.hourly
+        : EMPTY_HOURLY_SLOTS
+      : SIMULATED_HOURLY_SLOTS;
+
   const maxRequests = Math.max(
     ...chartSeries.map((item) => item.requests),
     1
   );
+
+  const totalChartRequests =
+    chartMode === "live" ? liveRequests : simulatedTotals.requests;
 
   const copyValue = async (key: string, text: string) => {
     try {
@@ -102,6 +255,76 @@ export default function UserDashboardPage() {
       setCopiedKey(null);
     }
   };
+
+  if (authPending) {
+    return (
+      <UserShell
+        pageTitle="Ringkasan"
+        pageSubtitle="Detail kuota token, Unlimited Bansos Pool, status API key, referral, dan telemetri aktivitas 24 jam."
+      >
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121510] p-10 text-center text-sm text-[#8E9585]">
+          Memuat data dashboard...
+        </div>
+      </UserShell>
+    );
+  }
+
+  if (!userId) {
+    return (
+      <UserShell
+        pageTitle="Ringkasan"
+        pageSubtitle="Detail kuota token, Unlimited Bansos Pool, status API key, referral, dan telemetri aktivitas 24 jam."
+      >
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121510] p-10 text-center space-y-2">
+          <p className="text-sm font-bold text-white">Silakan masuk terlebih dahulu</p>
+          <p className="text-xs text-[#8E9585]">
+            Masuk ke akunmu untuk melihat ringkasan dashboard.
+          </p>
+          <Link
+            href="/signin"
+            className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 text-xs font-semibold rounded-full bg-[#C5F154] text-[#0B0D09] hover:bg-[#d3f774] transition-colors"
+          >
+            <span>Masuk</span>
+            <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
+          </Link>
+        </div>
+      </UserShell>
+    );
+  }
+
+  if (loading && !stats) {
+    return (
+      <UserShell
+        pageTitle="Ringkasan"
+        pageSubtitle="Detail kuota token, Unlimited Bansos Pool, status API key, referral, dan telemetri aktivitas 24 jam."
+      >
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121510] p-10 text-center text-sm text-[#8E9585]">
+          Memuat data dashboard...
+        </div>
+      </UserShell>
+    );
+  }
+
+  if (error && !stats) {
+    return (
+      <UserShell
+        pageTitle="Ringkasan"
+        pageSubtitle="Detail kuota token, Unlimited Bansos Pool, status API key, referral, dan telemetri aktivitas 24 jam."
+      >
+        <div className="rounded-2xl border border-[#fb7185]/30 bg-[#121510] p-10 text-center space-y-3">
+          <p className="text-sm font-bold text-white">Gagal memuat data dashboard</p>
+          <p className="text-xs text-[#fb7185]">{error}</p>
+          <button
+            type="button"
+            onClick={retryFetch}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-full bg-[#C5F154] text-[#0B0D09] hover:bg-[#d3f774] transition-colors cursor-pointer"
+          >
+            Coba lagi
+          </button>
+        </div>
+      </UserShell>
+    );
+  }
 
   return (
     <UserShell
@@ -132,14 +355,14 @@ export default function UserDashboardPage() {
             <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
               <div
                 className="h-full rounded-full bg-[#C5F154] transition-all duration-300"
-                style={{ width: balanceIdr > 0 ? "100%" : "0%" }}
+                style={{ width: `${quotaPercent}%` }}
               />
             </div>
           </div>
 
           <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
             <span className="text-[#8E9585] font-mono tabular-nums">
-              Aktif s/d 2026-12-19
+              Aktif s/d {expiresAtLabel}
             </span>
             <Link
               href="/user/credits"
@@ -212,7 +435,9 @@ export default function UserDashboardPage() {
             <p className="text-[11px] text-[#8E9585]">
               Penyedia:{" "}
               <span className="text-white font-medium">
-                {SUPPORTED_PROVIDERS.join(" · ")}
+                {supportedProviders.length > 0
+                  ? supportedProviders.join(" · ")
+                  : "—"}
               </span>
             </p>
           </div>
@@ -242,14 +467,14 @@ export default function UserDashboardPage() {
 
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-extrabold tracking-tight tabular-nums text-white">
-                0
+                {liveRequests}
               </span>
               <span className="text-xs text-[#8E9585]">request (24 jam)</span>
             </div>
 
             <p className="text-[11px] text-[#8E9585] tabular-nums">
               Latensi rata-rata:{" "}
-              <span className="font-mono text-white">1.84s</span>
+              <span className="font-mono text-white">{avgLatencyLabel}</span>
             </p>
           </div>
 
@@ -317,7 +542,7 @@ export default function UserDashboardPage() {
                   {remainingTokenLabel}
                 </p>
                 <p className="text-[11px] text-[#6E7566]">
-                  Masa aktif s/d 2026-12-19
+                  Masa aktif s/d {expiresAtLabel}
                 </p>
               </div>
 
@@ -326,12 +551,14 @@ export default function UserDashboardPage() {
                   Pemakaian Token (24h)
                 </p>
                 <p className="text-xl font-extrabold font-mono tabular-nums text-white">
-                  {chartMode === "live" ? "0" : "2.18M"}
+                  {chartMode === "live"
+                    ? formatTokenCount(liveTokens)
+                    : formatTokenCount(simulatedTotals.tokensK * 1000)}
                 </p>
                 <p className="text-[11px] text-[#6E7566] tabular-nums">
                   {chartMode === "live"
-                    ? "0 input · 0 output"
-                    : "1.81M input · 370K output"}
+                    ? `${formatTokenCount(liveInputTokens)} input · ${formatTokenCount(liveOutputTokens)} output`
+                    : `${simulatedTotals.requests} request simulasi`}
                 </p>
               </div>
 
@@ -360,7 +587,7 @@ export default function UserDashboardPage() {
                   </span>
                 ) : (
                   <span className="font-mono text-[#6E7566] tabular-nums">
-                    {chartMode === "live" ? "0 total request" : "216 total request"}
+                    {totalChartRequests} total request
                   </span>
                 )}
               </div>
@@ -408,7 +635,7 @@ export default function UserDashboardPage() {
                   <span>23:00</span>
                 </div>
 
-                {chartMode === "live" && (
+                {chartMode === "live" && liveRequests === 0 && (
                   <div className="mt-3 pt-3 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[#8E9585]">
                     <span>
                       Belum ada trafik pada jendela 24 jam. Gunakan model di{" "}
@@ -441,7 +668,7 @@ export default function UserDashboardPage() {
               <span>
                 Avg Latency:{" "}
                 <strong className="font-mono text-white tabular-nums">
-                  1.84s
+                  {avgLatencyLabel}
                 </strong>
               </span>
             </div>
@@ -644,7 +871,9 @@ export default function UserDashboardPage() {
               <div className="py-3 flex items-center justify-between gap-4">
                 <span className="text-[#8E9585]">Penyedia Didukung</span>
                 <span className="font-semibold text-white">
-                  {SUPPORTED_PROVIDERS.join(" · ")}
+                  {supportedProviders.length > 0
+                    ? supportedProviders.join(" · ")
+                    : "—"}
                 </span>
               </div>
               <div className="py-3 flex items-center justify-between gap-4">
@@ -658,13 +887,13 @@ export default function UserDashboardPage() {
                   Latensi Rata-rata (Periode 24h)
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-white">
-                  1.84 detik
+                  {avgLatencySpecLabel}
                 </span>
               </div>
               <div className="py-3 flex items-center justify-between gap-4">
                 <span className="text-[#8E9585]">Masa Aktif Kuota Token</span>
                 <span className="font-mono font-semibold tabular-nums text-white">
-                  2026-12-19
+                  {expiresAtLabel}
                 </span>
               </div>
             </div>
