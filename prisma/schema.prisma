@@ -18,12 +18,13 @@ model User {
   image         String?
   
   // Relations
-  sessions        Session[]
-  accounts        Account[]
-  apiKeys         ApiKey[]
-  transactions    Transaction[]
-  usageLogs       UsageLog[]
-  tokenPackages   UserTokenPackage[]
+  sessions           Session[]
+  accounts           Account[]
+  apiKeys            ApiKey[]
+  transactions       Transaction[]
+  usageLogs          UsageLog[]
+  tokenPackages      UserTokenPackage[]
+  playgroundSessions PlaygroundSession[]
 
   @@map("user")
 }
@@ -355,4 +356,46 @@ model Provider {
   @@index([slug])
   @@index([isActive, isAvailable])
   @@map("provider")
+}
+
+// Playground Sessions - Riwayat percakapan user di /user/playground
+model PlaygroundSession {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title        String   @default("Percakapan Baru")
+  modelId      String   // Internal model name, e.g., "gpt-4o-mini"
+  systemPrompt String   @default("")
+  temperature  Float    @default(0.7)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  messages     PlaygroundMessage[]
+
+  @@index([userId, updatedAt])
+  @@map("playground_session")
+}
+
+// Playground Messages - Pesan di dalam PlaygroundSession
+model PlaygroundMessage {
+  id         String            @id @default(cuid())
+  sessionId  String
+  session    PlaygroundSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  role       String            // "user" | "assistant"
+  content    String
+  modelId    String
+  modelName  String
+
+  tokensIn   Int?
+  tokensOut  Int?
+  latencyMs  Int?
+  costIdr    Int?
+
+  createdAt  DateTime          @default(now())
+
+  @@index([sessionId, createdAt])
+  @@map("playground_message")
 }
