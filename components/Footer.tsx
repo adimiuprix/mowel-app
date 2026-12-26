@@ -1,6 +1,11 @@
 import Link from "next/link";
 import MowelLogo from "@/components/MowelLogo";
-import { PRODUCT_LIST } from "@/lib/mowel-data";
+
+const FOOTER_PRODUCT_LINKS = [
+  { label: "Coding Plan", href: "/#pilih-paket" },
+  { label: "Paket Token", href: "/user/credits" },
+  { label: "Playground", href: "/user/playground" },
+];
 
 export function MinimalFooter() {
   return (
@@ -47,13 +52,13 @@ export default function Footer() {
                 Produk
               </p>
               <ul className="space-y-2.5 text-[#D8DFD0]">
-                {PRODUCT_LIST.map((product) => (
-                  <li key={product.slug}>
+                {FOOTER_PRODUCT_LINKS.map((product) => (
+                  <li key={product.href}>
                     <Link
-                      href={`/produk/${product.slug}`}
+                      href={product.href}
                       className="hover:text-[#C5F154] transition-colors"
                     >
-                      {product.name}
+                      {product.label}
                     </Link>
                   </li>
                 ))}
@@ -75,7 +80,7 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link
-                    href="/deposit"
+                    href="/user/credits"
                     className="hover:text-[#C5F154] transition-colors"
                   >
                     Deposit

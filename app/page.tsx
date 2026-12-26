@@ -271,7 +271,7 @@ export default function HomePage() {
         </section>
 
         {/* Pilihan Buat Kamu — Coding Plan */}
-        <section className="max-w-6xl mx-auto px-6 py-20">
+        <section id="pilih-paket" className="max-w-6xl mx-auto px-6 py-20 scroll-mt-20">
           <div className="max-w-xl mb-10">
             <div className="flex items-center gap-3 text-[11px] font-semibold tracking-[0.14em] text-[#8E9585] uppercase">
               <span className="w-6 h-px bg-[#C5F154]" />
@@ -317,7 +317,7 @@ export default function HomePage() {
                 </div>
               </div>
               <Link
-                href="/produk/coding-plan"
+                href="#pilih-paket"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C5F154] hover:underline"
               >
                 <span>Lihat Coding Plan</span>
@@ -377,7 +377,7 @@ export default function HomePage() {
                 </div>
               </div>
               <Link
-                href="/produk/paket-token"
+                href="/user/credits"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FDBA74] hover:underline"
               >
                 <span>Buka kuota harian</span>
@@ -770,13 +770,13 @@ export default function HomePage() {
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
-                  href="/deposit"
+                  href="/user/credits"
                   className="inline-flex items-center justify-center px-5 py-2.5 text-xs font-semibold rounded-full bg-[#C5F154] text-[#0B0D09] hover:bg-[#d3f774] transition-colors"
                 >
                   Isi saldo PAYG
                 </Link>
                 <Link
-                  href="/produk/coding-plan"
+                  href="#pilih-paket"
                   className="inline-flex items-center justify-center px-5 py-2.5 text-xs font-medium rounded-full border border-white/12 bg-[#121510] text-white hover:border-white/25 transition-colors"
                 >
                   Bandingkan Coding Plan

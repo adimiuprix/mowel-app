@@ -141,7 +141,7 @@ export default function DaftarPage() {
                     <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
                   </Link>
                   <Link
-                    href="/deposit"
+                    href="/user/credits"
                     className="px-4 py-2 rounded-full border border-white/15 bg-[#0B0D09] text-xs font-medium text-white"
                   >
                     Isi saldo QRIS

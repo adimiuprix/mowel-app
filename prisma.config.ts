@@ -1,6 +1,6 @@
 const config = {
   datasource: {
-    url: "postgresql://root:root@localhost:5432/mowel_db?schema=public"
+    url: process.env.DATABASE_URL
   },
   migrations: {
     seed: "tsx prisma/seed.ts"

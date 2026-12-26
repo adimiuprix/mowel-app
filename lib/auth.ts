@@ -32,4 +32,7 @@ export const auth = betterAuth({
     disableCSRFCheck: process.env.NODE_ENV === "development",
     cookiePrefix: "better-auth",
   },
+  // Environment variables
+  baseURL: process.env.BETTER_AUTH_URL,
+  secret: process.env.BETTER_AUTH_SECRET,
 })
