@@ -3,6 +3,10 @@
  * Centralized export for all DB operations
  */
 
+// Export Prisma Client
+export { prisma } from '../prisma'
+
+// Export DB operations
 export * from './api-key'
 export * from './transaction'
 export * from './usage-log'

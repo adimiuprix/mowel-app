@@ -17,6 +17,9 @@ model User {
   emailVerified Boolean   @default(false)
   image         String?
   
+  // Admin flag
+  isAdmin       Boolean   @default(false)
+  
   // Relations
   sessions           Session[]
   accounts           Account[]
