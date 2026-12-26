@@ -192,8 +192,8 @@ export async function updateModel(
     name?: string;
     description?: string;
     openRouterModelName?: string;
-    inputPricePerToken?: number;
-    outputPricePerToken?: number;
+    inputPrice?: number;
+    outputPrice?: number;
     isActive?: boolean;
   }
 ) {

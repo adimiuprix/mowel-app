@@ -4,9 +4,10 @@ import { isUserAdmin, updateModel } from "@/lib/db/admin";
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  props: { params: Promise<{ id: string }> }
 ) {
   try {
+    const params = await props.params;
     const session = await auth.api.getSession({
       headers: request.headers,
     });
@@ -23,8 +24,8 @@ export async function PATCH(
       name,
       description,
       openRouterModelName,
-      inputPricePerToken,
-      outputPricePerToken,
+      inputPrice,
+      outputPrice,
       isActive,
     } = body;
 
@@ -33,10 +34,10 @@ export async function PATCH(
     if (description !== undefined) updateData.description = description;
     if (openRouterModelName !== undefined)
       updateData.openRouterModelName = openRouterModelName;
-    if (inputPricePerToken !== undefined)
-      updateData.inputPricePerToken = parseFloat(inputPricePerToken);
-    if (outputPricePerToken !== undefined)
-      updateData.outputPricePerToken = parseFloat(outputPricePerToken);
+    if (inputPrice !== undefined)
+      updateData.inputPrice = parseFloat(inputPrice);
+    if (outputPrice !== undefined)
+      updateData.outputPrice = parseFloat(outputPrice);
     if (isActive !== undefined) updateData.isActive = isActive;
 
     const model = await updateModel(params.id, updateData);

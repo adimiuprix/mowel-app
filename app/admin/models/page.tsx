@@ -22,8 +22,8 @@ type Model = {
   name: string;
   description: string | null;
   openRouterModelName: string;
-  inputPricePerToken: number;
-  outputPricePerToken: number;
+  inputPrice: number;
+  outputPrice: number;
   isActive: boolean;
 };
 
@@ -46,8 +46,8 @@ export default function AdminModelsPage() {
     name: "",
     description: "",
     openRouterModelName: "",
-    inputPricePerToken: 0,
-    outputPricePerToken: 0,
+    inputPrice: 0,
+    outputPrice: 0,
     isActive: true,
   });
   const [updating, setUpdating] = useState(false);
@@ -74,8 +74,8 @@ export default function AdminModelsPage() {
       name: model.name,
       description: model.description || "",
       openRouterModelName: model.openRouterModelName,
-      inputPricePerToken: model.inputPricePerToken,
-      outputPricePerToken: model.outputPricePerToken,
+      inputPrice: model.inputPrice,
+      outputPrice: model.outputPrice,
       isActive: model.isActive,
     });
   };
@@ -157,13 +157,13 @@ export default function AdminModelsPage() {
                           {model.openRouterModelName}
                         </td>
                         <td className="py-4 px-6 text-center text-sm font-mono">
-                          {model.inputPricePerToken != null 
-                            ? model.inputPricePerToken.toFixed(8)
+                          {model.inputPrice != null 
+                            ? model.inputPrice.toFixed(8)
                             : 'N/A'}
                         </td>
                         <td className="py-4 px-6 text-center text-sm font-mono">
-                          {model.outputPricePerToken != null
-                            ? model.outputPricePerToken.toFixed(8)
+                          {model.outputPrice != null
+                            ? model.outputPrice.toFixed(8)
                             : 'N/A'}
                         </td>
                         <td className="py-4 px-6 text-center">
@@ -276,11 +276,11 @@ export default function AdminModelsPage() {
                   <Input
                     type="number"
                     step="0.00000001"
-                    value={editForm.inputPricePerToken}
+                    value={editForm.inputPrice}
                     onChange={(e) =>
                       setEditForm({
                         ...editForm,
-                        inputPricePerToken: parseFloat(e.target.value),
+                        inputPrice: parseFloat(e.target.value),
                       })
                     }
                   />
@@ -292,11 +292,11 @@ export default function AdminModelsPage() {
                   <Input
                     type="number"
                     step="0.00000001"
-                    value={editForm.outputPricePerToken}
+                    value={editForm.outputPrice}
                     onChange={(e) =>
                       setEditForm({
                         ...editForm,
-                        outputPricePerToken: parseFloat(e.target.value),
+                        outputPrice: parseFloat(e.target.value),
                       })
                     }
                   />
